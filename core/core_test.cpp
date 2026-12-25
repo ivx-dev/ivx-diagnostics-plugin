@@ -1,0 +1,200 @@
+// The plugin's own thinking: the table of codes, what the car's signals mean, the picture of all sources, and the history.
+#include "Picture.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+
+#define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); std::exit(1); } } while (false)
+using namespace diag;
+
+namespace {
+
+std::string content(const std::string& path) {
+    std::ifstream file(path);
+    return {std::istreambuf_iterator<char>(file), {}};
+}
+void put(const std::string& path, const std::string& text) { std::ofstream(path) << text; }
+Read nothing() { return Read(rows().size()); }
+size_t at(std::string_view path) {
+    const auto all = rows();
+    for (size_t i = 0; i < all.size(); ++i)
+        if (all[i].path == path) return i;
+    CHECK(!"no such row");
+    return 0;
+}
+ivx::vehicle::Reading value(float v) {
+    ivx::vehicle::Reading r{};
+    r.value = v;
+    return r;
+}
+Answer heard(std::vector<Fault> faults = {}) { return {Heard::Yes, true, std::move(faults), 0}; }
+Fault fault(const char* code, const char* by, Status s = Status::Present) { return {code, Origin::Unknown, by, s}; }
+using V = Picture::Verdict;
+
+void codes(const std::string& standin) {
+    std::vector<std::string> wrong;
+    const auto made = Codes::read(content(standin), &wrong);
+    CHECK(wrong.empty() && made.size() == 4);
+    CHECK(made.find("X0101") && made.find("X0101")->drive == Drive::Stop && made.find("X0101-13") == made.find("X0101"));
+    CHECK(!made.find("X0101A") && !made.find("X01") && !made.find(""));
+    CHECK(made.find("X0404")->drive == Drive::Unknown && made.find("X0404")->weight == Weight::Unknown);
+
+    const auto some = Codes::read(R"({"form":1,"car":"c","codes":{"A1":{"title":"right"},"A2":{"words":"no title"},"A3":{"title":"t","drive":"yes"},
+        "A4":{"title":"t","colour":"red"},"A5":{"title":5},"A6":{"title":"t","weight":0},"A7-1":{"title":"its own"},"A7":{"title":"t"}}})", &wrong);
+    CHECK(wrong.size() == 5 && some.size() == 3 && some.find("A1") && !some.find("A3") && !some.find("A6"));  // the right ones count all the same
+    CHECK(some.find("A7-1")->title == "its own" && some.find("A7-2")->title == "t");
+    wrong.clear();
+    CHECK(Codes::read(R"({"form":1,"car":"c","codes":{"A1":{"title":")" + std::string(80, 'x') + R"("}}})", &wrong).size() == 0 && wrong.size() == 1);
+    for (const char* bad : {"", "[]", "{", R"({"form":2,"car":"c","codes":{}})", R"({"form":1,"car":"c"})", R"({"form":1,"codes":{}})"}) {
+        wrong.clear();
+        CHECK(Codes::read(bad, &wrong).size() == 0 && !wrong.empty());
+    }
+    std::puts("PASS the table: what is right counts, what is wrong is told by its code, and nothing is guessed");
+}
+
+void pictures(const Codes& table) {
+    auto p = picture(table, {}, {}, {});
+    CHECK(p.verdict == V::NotKnown && p.faults.empty() && p.car == Heard::No && p.signals == Heard::No);
+    p = picture(table, {}, heard(), nothing());
+    CHECK(p.verdict == V::NotKnown && p.unit == Heard::Yes);  // that our own unit is well says nothing of the car
+    p = picture(table, {Heard::Partly, true, {}, 0}, {}, nothing());
+    CHECK(p.verdict == V::NotKnown && p.car == Heard::Partly);
+    p = picture(table, heard(), {}, nothing());
+    CHECK(p.verdict == V::NothingWrong);
+    p = picture(table, heard({fault("X0202", "brakes", Status::Stored)}), {}, nothing());
+    CHECK(p.verdict == V::NothingWrong && p.faults.size() == 1);  // remembered only
+    p = picture(table, {Heard::Yes, true, {}, 2}, {}, nothing());
+    CHECK(p.verdict == V::SomethingWrong && p.more == 2);
+    p = picture(table, heard(), heard({fault("nina", "supervisor")}), nothing());
+    CHECK(p.verdict == V::NothingWrong && p.faults.size() == 1 && p.faults[0].origin == Origin::Unit && !p.faults[0].entry);
+
+    auto read = nothing();
+    read[at("Vehicle.Body.Lights.Brake.IsDefect")] = value(1);
+    read[at("Vehicle.Chassis.Axle.Row1.Wheel.Left.Brake.PadWear")] = value(89);
+    read[at("Vehicle.Powertrain.CombustionEngine.EngineOil.Level")] = value(3);  // HIGH
+    read[at(Outside)] = value(-7.5);
+    p = picture(table, {}, {}, read);
+    CHECK(p.verdict == V::SomethingWrong && p.signals == Heard::Partly && p.outside == -7.5f && p.faults.size() == 1);  // the service is not needed for a yes
+    CHECK(p.faults[0].code == "Body.Lights.Brake.IsDefect" && p.faults[0].entry->place == "rear" && ofSignal(p.faults[0].code) == p.faults[0].entry);
+    read[at("Vehicle.Body.Lights.Brake.IsDefect")] = value(0);
+    CHECK(picture(table, {}, {}, read).verdict == V::NotKnown);
+    read[at("Vehicle.Chassis.Axle.Row1.Wheel.Left.Brake.PadWear")] = value(90);
+    read[at("Vehicle.Powertrain.CombustionEngine.EngineOil.Level")] = value(1);  // LOW
+    p = picture(table, heard({fault("Z9999", "gearbox"), fault("X0303", "climate"), fault("X0101", "brakes", Status::Stored), fault("X0202", "brakes")}), heard({fault("a", "b")}), read);
+    std::string order;
+    for (const auto& f : p.faults) order += f.code.substr(f.code.rfind('.') + 1) + " ";
+    CHECK(order == "Level PadWear X0202 Z9999 X0303 X0101 a ");  // now, parked, not known, note; remembered; not the car's
+    CHECK(!p.faults[3].entry);
+
+    // The same code by both ways is one fault; what the car counts beyond the list is said.
+    ivx::vehicle::Reading list{};
+    list.list = {"X0202", "X0303", "X0303"};
+    auto both = nothing();
+    both[at("Vehicle.Diagnostics.DTCList")] = list;
+    both[at(Count)] = value(4);
+    p = picture(table, heard({fault("X0202", "brakes")}), {}, both);
+    CHECK(p.faults.size() == 2 && p.more == 2 && p.faults[1].origin == Origin::Signal && p.faults[1].entry);
+    both[at(Count)] = value(1);
+    CHECK(picture(table, heard({fault("X0202", "brakes")}), {}, both).more == 0);
+
+    for (const auto& one : signals()) {
+        CHECK(one.row.path.substr(0, 8) == "Vehicle." && !one.row.settable);  // it sets nothing
+        CHECK(one.row.path.find("IsWarning") == one.row.path.npos && one.row.path.find("VehicleIdentification") == one.row.path.npos);
+        if (one.wrong) CHECK(!one.says.title.empty() && one.says.title.size() < 80 && one.says.words.size() < 400 && one.says.drive != Drive::Unknown && codeOf(one.row.path).size() < 64);
+    }
+    std::puts("PASS the picture: not asked is not known and never well; the worst first; ours are not the car's; no number of the car is read");
+}
+
+void histories(const Codes& table) {
+    const auto file = std::string(std::getenv("TEST_TMPDIR")) + "/history";
+    std::string said;
+    const auto log = [&](const std::string& words) { said = words; };
+    const auto step = [&](History& h, const Answer& car, const Read& read, int64_t now, const char* state = "driving") {
+        auto p = picture(table, car, {}, read);
+        CHECK(h.look(p.faults, p.gone, now, state, p.outside));
+        addLastHeard(p, h, table);
+        return p;
+    };
+    auto cold = nothing();
+    cold[at(Outside)] = value(-3.25);
+    {
+        History h(file, 1000, log);
+        CHECK(h.all().empty() && h.since() == 1000);
+        CHECK(step(h, heard({fault("X0202", "brakes")}), cold, 1100).faults[0].since == 1100);
+        auto silent = step(h, {}, {}, 1200);  // nothing has ended
+        CHECK(silent.verdict == V::NotKnown && silent.faults.size() == 1 && silent.faults[0].status == Status::LastHeard && silent.faults[0].entry && silent.faults[0].since == 1100);
+        CHECK(h.all().size() == 1 && !h.all()[0].over && !h.all()[0].seen);
+        step(h, {Heard::Partly, true, {}, 0}, {}, 1210);
+        step(h, {Heard::Yes, true, {}, 1}, {}, 1220);  // one that it does not name: it may be this one
+        CHECK(!h.all()[0].over);
+    }
+    {
+        History h(file, 5000, log);  // the car was off
+        CHECK(h.since() == 1000 && h.all().size() == 1 && h.all()[0].came == 1100 && h.all()[0].car == "driving" && std::abs(*h.all()[0].outside + 3.3f) < .01f && !h.all()[0].seen);
+        CHECK(step(h, heard({fault("X0202", "brakes")}), {}, 5100).faults[0].since == 1100 && h.all().size() == 1 && h.all()[0].seen);
+        step(h, heard(), {}, 5200);
+        CHECK(h.all()[0].over && h.all()[0].went == 5200);
+        step(h, heard({fault("X0202", "brakes")}), {}, 5230);  // a loose contact
+        CHECK(h.all().size() == 1 && !h.all()[0].over);
+        step(h, heard(), {}, 5300);
+        step(h, heard({fault("X0202", "brakes")}), {}, 5400, "parked");
+        CHECK(h.all().size() == 2 && h.all()[1].car == "parked" && !h.all()[1].outside);
+        step(h, heard({fault("X0202", "brakes"), fault("X0202", "gearbox")}), {}, 5500);  // another unit
+        CHECK(h.all().size() == 3);
+        step(h, heard({fault("X0101", "brakes", Status::Stored)}), {}, 5600);
+        CHECK(h.all().size() == 3 && h.all()[1].over && h.all()[2].over);
+        step(h, heard({fault("X\t1", "a\nb")}), {}, 0);  // no clock
+        CHECK(h.all().size() == 4 && h.all()[3].came == 0 && h.all()[3].code == "X 1");
+    }
+    {
+        History h(file, 6000, log);
+        CHECK(h.all().size() == 4 && h.all()[3].by == "a b" && said.empty());
+    }
+    {
+        put(file, content(file) + "half a li");
+        History h(file, 6000, log);
+        CHECK(h.all().size() == 4 && said.find("1 lines") != said.npos);
+        put(file, "something else\n");
+        History other(file, 7000, log);
+        CHECK(other.all().empty() && other.since() == 7000 && content(file + ".unread") == "something else\n");
+    }
+    // A signal ends its own fault, when it is read and says so.
+    {
+        History h("", 1, log);
+        auto read = nothing();
+        const auto lamp = at("Vehicle.Body.Lights.Brake.IsDefect");
+        read[lamp] = value(1);
+        step(h, {}, read, 10);
+        read[lamp].reset();
+        auto p = step(h, heard(), read, 20);  // the service knows nothing of lamps
+        CHECK(!h.all()[0].over && p.verdict == V::NotKnown && p.faults.size() == 1 && p.faults[0].status == Status::LastHeard);
+        read[lamp] = value(0);
+        p = step(h, heard(), read, 30);
+        CHECK(h.all()[0].over && h.all()[0].went == 30 && p.verdict == V::NothingWrong && p.faults.empty());
+        for (int i = 0; i < 300; ++i) {
+            read[lamp] = value(float(i % 2 == 0));
+            step(h, {}, read, 1000 + i * 100);
+        }
+        CHECK(h.all().size() <= History::Most);
+    }
+    {
+        History h("/proc/no/history", 1, log);
+        auto p = picture(table, heard({fault("X0202", "brakes")}), {}, {});
+        CHECK(!h.look(p.faults, p.gone, 10, "", {}) && h.all().size() == 1);  // told, and kept in memory
+    }
+    std::puts("PASS the history: silence ends nothing, a crash loses nothing, a broken file is put aside, and it does not grow for ever");
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    CHECK(argc == 2);
+    codes(argv[1]);
+    std::vector<std::string> wrong;
+    const auto table = Codes::read(content(argv[1]), &wrong);
+    pictures(table);
+    histories(table);
+    return 0;
+}

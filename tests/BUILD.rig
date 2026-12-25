@@ -1,0 +1,28 @@
+
+node_plugin("diagnostics", "Diagnostics", databroker = True)
+
+# With the stand-in for the diagnostic service and the made-up table of codes.
+_DIAGNOSTICS = [
+    ":diagnostics_faults_check",
+    "@pero_theia//platform/supervisor/main:supervisor",
+    "//audiod:ivx-audiod-fixture",
+    ":core_host",
+    "@diagnostics//:diagnostics.tar",
+    "@diagnostics//apps/DiagnosticsPlugin/main:diagnostics",
+    "@diagnostics//:config/diagnostics.json",
+    "//vehicle/link:vehicle-simulator",
+    "//vehicle/link:databroker_program",
+    "//vehicle/link:testdata/key.pub",
+    "@diagnostics//standin:diagnostic-source-standin",
+    "@diagnostics//codes:standin.json",
+]
+
+sh_test(
+    name = "diagnostics_faults_test",
+    size = "medium",
+    testonly = True,
+    srcs = ["//tests/plugin:run.sh"],
+    args = ["$(rootpath %s)" % p for p in _DIAGNOSTICS],
+    data = _DIAGNOSTICS + ["//vehicle/link:testdata", "@noble_pipewire//:ROOT", "@noble_pipewire//:runtime"],
+    tags = ["block-network", "resources:tipc:1"],
+)

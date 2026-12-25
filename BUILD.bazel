@@ -1,0 +1,16 @@
+load("@ivx_hmi//bazel:plugin.bzl", "plugin_folder")
+
+exports_files(["config/diagnostics.json", "nina/prompt.md", "plugin.yaml"])
+
+# diagnostics.tar: the folder as it is installed.
+plugin_folder(
+    name = "diagnostics",
+    nina = glob(["nina/**"]),
+    package = "diagnostics",
+    plugin = "diagnostics",
+    protos = [
+        "//proto/system/diagnostics:diagnostics.proto",
+        "@ivx_hmi//plugins/common:proto/system/ivx_plugin/ivx_plugin.proto",
+    ],
+    view = "//apps/DiagnosticsView/library:DiagnosticsView",
+)

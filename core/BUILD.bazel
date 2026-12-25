@@ -1,0 +1,31 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# What the plugin thinks, without Theia and without a connection: tried by itself.
+cc_library(
+    name = "core",
+    srcs = ["Codes.cpp", "History.cpp", "Picture.cpp", "Signals.cpp"],
+    hdrs = ["Fault.h", "History.h", "Picture.h", "Signals.h"],
+    copts = ["-std=c++20", "-Wall", "-Wextra", "-Wno-missing-field-initializers"],
+    includes = ["."],
+    deps = ["@ivx_hmi//vehicle/link", "@nlohmann_json//:json"],
+)
+
+cc_test(
+    name = "core_test",
+    size = "small",
+    srcs = ["core_test.cpp"],
+    args = ["$(rootpath //codes:standin.json)"],
+    copts = ["-std=c++20", "-Wall", "-Wextra", "-Wno-missing-field-initializers"],
+    data = ["//codes:standin.json"],
+    deps = [":core"],
+)
+
+# For whoever writes a table: codes/README.md.
+cc_binary(
+    name = "check-codes",
+    srcs = ["check_codes.cpp"],
+    copts = ["-std=c++20"],
+    deps = [":core"],
+)

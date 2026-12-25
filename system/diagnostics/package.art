@@ -1,0 +1,128 @@
+// What the car says is wrong with it, explained, and what was wrong before. It reads and tells: it clears no fault, resets
+// nothing, sets nothing in the vehicle, and nothing of it leaves the car. After a change here: tools/rig generate (README.md).
+package system.diagnostics
+
+import system.ivx_plugin.*
+
+// Who says that something is wrong. Our own unit's faults are kept apart from the car's.
+enum DiagnosticsOrigin {
+    DIAG_ORIGIN_UNKNOWN = 0
+    DIAG_CAR = 1                // a control unit of the car, by the diagnostic service
+    DIAG_SIGNAL = 2             // the car itself, by a signal: a lamp's IsDefect, a brake's wear
+    DIAG_THIS_UNIT = 3          // software of the infotainment unit itself, not the car
+}
+// Whether somebody could be asked. Without a yes there is no "nothing is wrong".
+enum DiagnosticsHeard {
+    DIAG_NOT_HEARD = 0          // nobody answers
+    DIAG_HEARD = 1
+    DIAG_PARTLY = 2             // some of it: not every control unit answers yet, or few of the car's signals are there
+}
+// The whole in one word.
+enum DiagnosticsVerdict {
+    DIAG_NOT_KNOWN = 0          // the car's diagnostic service was not heard, or a fault's source fell silent: never "all is well"
+    DIAG_NOTHING_WRONG = 1      // it was heard in full, there is no fault, and none is left open
+    DIAG_SOMETHING_WRONG = 2    // see fault
+}
+enum DiagnosticsStatus {
+    DIAG_STATUS_UNKNOWN = 0
+    DIAG_PRESENT = 1            // it is so now
+    DIAG_STORED = 2             // it was so before, and is not now: the car remembers it
+    DIAG_PENDING = 3            // seen once; the car is not sure yet
+    DIAG_LAST_HEARD = 4         // it was so when its source was last heard, and nobody can say now whether it still is
+}
+// How serious it is, from the car's table of codes. UNKNOWN: the table does not have the code, or does not say.
+enum DiagnosticsWeight {
+    DIAG_WEIGHT_UNKNOWN = 0
+    DIAG_NOTE = 1               // worth knowing, no hurry
+    DIAG_WHEN_PARKED = 2        // to be told when the car stands
+    DIAG_NOW = 3                // to be told at once
+}
+enum DiagnosticsDrive {
+    DIAG_DRIVE_UNKNOWN = 0      // never taken for a yes
+    DIAG_DRIVE_ON = 1
+    DIAG_DRIVE_CAREFULLY = 2    // drive on carefully, and to a workshop soon
+    DIAG_STOP_SAFELY = 3        // stop where it is safe, and do not drive on
+}
+
+message DiagnosticsFault {
+    string code [max_size:64]   // the unit's code, or the signal's path without "Vehicle."
+    DiagnosticsOrigin origin
+    string said_by [max_size:32]    // which control unit; empty: not said
+    DiagnosticsStatus status
+    bool explained              // the table has it. No: title is empty, and nobody here knows what it means
+    string title [max_size:80]  // in plain words
+    DiagnosticsWeight weight
+    DiagnosticsDrive drive
+    string thing [max_size:32]  // which thing of the car, and where: "lamp", "front left". Empty: none, or not said
+    string place [max_size:32]
+    string since [max_size:20]  // the car's clock, "2026-12-25 14:03". Empty: not known
+}
+message DiagnosticsState {
+    PluginStamp stamp
+    bool stand_in               // made up: a test's, or the emulator's
+    DiagnosticsVerdict verdict
+    DiagnosticsHeard car
+    DiagnosticsHeard car_signals
+    DiagnosticsHeard this_unit
+    repeated DiagnosticsFault fault [max_count:24]      // the most serious first
+    uint32 more                 // so many beyond these
+}
+message DiagnosticsNow { }
+
+message DiagnosticsExplain { string code [max_size:64] }    // as in DiagnosticsFault
+message DiagnosticsMeasure { string name [max_size:32]  string value [max_size:24]  string unit [max_size:12] }
+message DiagnosticsExplanation {
+    PluginReason reason         // PLUGIN_NO_SUCH: neither the table nor the car nor the history has this code
+    bool present                // it is among the faults now
+    bool explained
+    DiagnosticsFault fault
+    string words [max_size:400]     // what it means
+    string advice [max_size:240]    // what to do
+    repeated DiagnosticsMeasure when_it_came [max_count:12]     // what the control unit kept of that moment
+    uint32 times                // how often the history has it
+}
+
+message DiagnosticsHistory { string code [max_size:64] }    // empty: all of them
+// Once that a fault was there, from its coming to its going.
+message DiagnosticsEpisode {
+    string code [max_size:64]
+    DiagnosticsOrigin origin
+    string title [max_size:80]
+    string came [max_size:20]   // the car's clock; empty: not known. When it was first SEEN: it may be older
+    string went [max_size:20]   // empty: it is still there, or nobody saw it go
+    bool there_still
+    string car_was [max_size:16]            // when it came: "parked", "ready", "driving"; empty: not known
+    repeated float outside_celsius [max_count:1]    // when it came; none: not known
+}
+message DiagnosticsPast {
+    PluginReason reason
+    repeated DiagnosticsEpisode episode [max_count:16]      // the newest first
+    uint32 more
+    string kept_since [max_size:20]         // the history knows nothing older; empty: not known
+}
+
+interface clientServer DiagnosticsControl {
+    operation Now(in request: DiagnosticsNow) returns DiagnosticsState                  // reads
+    operation Explain(in request: DiagnosticsExplain) returns DiagnosticsExplanation    // reads
+    operation History(in request: DiagnosticsHistory) returns DiagnosticsPast           // reads
+}
+interface senderReceiver DiagnosticsEvents { data DiagnosticsState diagnostics_state }
+
+node atomic DiagnosticsPlugin {
+    tipc type=0xd0495301 instance=23
+    requires_timers
+    reporting = true
+    ports {
+        server control provides DiagnosticsControl
+        sender events  provides DiagnosticsEvents
+    }
+}
+
+node atomic DiagnosticsView {
+    tipc type=0xd0495302 instance=23
+    reporting = true
+    ports {
+        client   control requires DiagnosticsControl
+        receiver events  requires DiagnosticsEvents
+    }
+}

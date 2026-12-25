@@ -1,0 +1,211 @@
+#include "lib/DiagnosticsPlugin.hh"
+
+#include "Kept.h"
+#include "Services.h"
+#include "TimerService.hh"
+#include "lib/ivx_plugin_codecs.hh"
+#include "model.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <ctime>
+#include <fstream>
+#include <iterator>
+#include <string_view>
+
+namespace system_diagnostics {
+namespace {
+
+namespace rt = ::theia::runtime;
+using namespace system_ivx_plugin;
+
+// No longer than the field, and not cut inside a letter.
+template <size_t N> void put(char (&to)[N], std::string_view from) {
+    size_t n = std::min(from.size(), N - 1);
+    while (n < from.size() && n && (static_cast<unsigned char>(from[n]) & 0xC0) == 0x80) --n;
+    from.copy(to, n);
+    to[n] = '\0';
+}
+
+// The car's clock, once somebody has set it: before that a time would be a lie. 0: not known.
+int64_t clock() {
+    const auto now = std::time(nullptr);
+    return now > 1735689600 ? now : 0;  // 2025
+}
+std::string words(int64_t time) {
+    if (!time) return "";
+    const std::time_t at = time;
+    std::tm local{};
+    char out[20];
+    ::localtime_r(&at, &local);
+    return std::string(out, std::strftime(out, sizeof out, "%Y-%m-%d %H:%M", &local));
+}
+
+DiagnosticsHeard told(diag::Heard h) { return h == diag::Heard::Yes ? DIAG_HEARD : h == diag::Heard::Partly ? DIAG_PARTLY : DIAG_NOT_HEARD; }
+
+void fill(system_diagnostics_DiagnosticsFault& m, const diag::Fault& f) {
+    put(m.code, f.code);
+    m.origin = DiagnosticsOrigin(f.origin);
+    put(m.said_by, f.origin == diag::Origin::Signal ? "" : f.by);
+    m.status = DiagnosticsStatus(f.status);
+    put(m.since, words(f.since));
+    m.explained = f.entry != nullptr;
+    if (!f.entry) return;
+    put(m.title, f.entry->title);
+    m.weight = DiagnosticsWeight(f.entry->weight);
+    m.drive = DiagnosticsDrive(f.entry->drive);
+    put(m.thing, f.entry->thing);
+    put(m.place, f.entry->place);
+}
+
+DiagnosticsState state(const DiagnosticsPluginState& s, bool standIn) {
+    const auto& p = s.picture;
+    DiagnosticsState m{};
+    m.stand_in = standIn;
+    m.verdict = DiagnosticsVerdict(p.verdict);
+    m.car = told(p.car);
+    m.car_signals = told(p.signals);
+    m.this_unit = told(p.unit);
+    m.more = p.more;
+    for (const auto& f : p.faults)
+        if (m.fault_count < std::size(m.fault)) fill(m.fault[m.fault_count++], f);
+        else ++m.more;
+    return m;
+}
+
+// Two states that say the same are one: the view and Nina are told of a change only.
+std::string said(const DiagnosticsState& m) {
+    std::string out = std::to_string(m.stand_in) + std::to_string(m.verdict) + std::to_string(m.car) + std::to_string(m.car_signals) + std::to_string(m.this_unit) + '|' + std::to_string(m.more);
+    for (size_t i = 0; i < m.fault_count; ++i) out += '|' + std::string(m.fault[i].code) + '/' + m.fault[i].said_by + '/' + std::to_string(m.fault[i].status) + '/' + m.fault[i].since;
+    return out;
+}
+
+void look(DiagnosticsPlugin& node, DiagnosticsPluginState& s) {
+    const auto car = s.car->now().value_or(diag::Answer{}), unit = s.unit->now().value_or(diag::Answer{});
+    s.picture = diag::picture(s.codes, car, unit, s.vehicle ? s.vehicle->now() : diag::Read{});
+    const bool kept = s.history->look(s.picture.faults, s.picture.gone, clock(), s.carState->now().value_or(""), s.picture.outside);
+    diag::addLastHeard(s.picture, *s.history, s.codes);
+    if (kept != s.kept) node.log().warn(kept ? "the history is written again" : "the history cannot be written: it is kept until the process ends");
+    s.kept = kept;
+    // What the signals say is a simulated car's unless the image says otherwise; the service says it of itself.
+    auto m = state(s, car.standIn || unit.standIn || (!s.real && s.picture.signals != diag::Heard::No));
+    auto now = said(m);
+    if (now == s.told) return;
+    s.told = std::move(now);
+    m.has_stamp = true;
+    put(m.stamp.start, s.start);
+    m.stamp.revision = s.now.stamp.revision + 1;
+    s.now = m;
+    node.broadcast_events_diagnostics_state(m);
+    s.nina->changed(m.stamp.revision);
+}
+
+std::string content(const std::string& path) {
+    std::ifstream file(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), {}};
+}
+
+}  // namespace
+
+void DiagnosticsPlugin::init(DiagnosticsPluginState& s) {
+    s.start = ivx::plugin::newStart();
+    s.now.has_stamp = true;
+    put(s.now.stamp.start, s.start);
+    s.now.stamp.revision = 1;
+    pg_watch<DiagnosticsState>([this] { rt::post_info(*this, "listeners"); });
+    const auto set = [](const char* name) { const char* value = std::getenv(name); return std::string(value ? value : ""); };
+
+    if (const auto file = set("IVX_DIAGNOSTICS_CODES"); !file.empty()) {
+        std::vector<std::string> wrong;
+        s.codes = diag::Codes::read(content(file), &wrong);
+        for (const auto& one : wrong) log().warn(("the table of codes: " + one).c_str());
+        log().info(("the table of codes: " + std::to_string(s.codes.size()) + " codes of " + s.codes.car()).c_str());
+    } else {
+        log().warn("no table of codes is named (IVX_DIAGNOSTICS_CODES): no code of the car can be explained");
+    }
+    s.history = std::make_unique<diag::History>(ivx::plugin::folder(ivx::plugin::Folder::State, "diagnostics") + "/history", clock(),
+                                                [this](const std::string& words) { log().warn(words.c_str()); });
+    s.real = set("IVX_VEHICLE_KIND") == "vehicle";
+    if (const auto address = set("IVX_VEHICLE_BROKER"); !address.empty())
+        s.vehicle = std::make_unique<ivx::vehicle::Broker>(ivx::vehicle::Broker::To{address, set("IVX_VEHICLE_BROKER_CA"), set("IVX_VEHICLE_BROKER_NAME"), set("IVX_VEHICLE_BROKER_TOKEN"), ""},
+                                                           diag::rows(), [this](const std::string& words) { log().info(words.c_str()); });
+    else log().warn("no Databroker is named (IVX_VEHICLE_BROKER): the car's own signals are not read");
+    s.car = std::make_unique<Poll<diag::Answer>>([] { return faults(Service::Car); });
+    s.unit = std::make_unique<Poll<diag::Answer>>([] { return faults(Service::Unit); });
+    s.carState = std::make_unique<Poll<std::string>>([] { return carState(); });
+
+    const ivx::plugin::Identity me{tipc_instance(), "diagnostics", s.start, "0.1.0", ivx::plugin::Model};
+    s.core = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Core, me);
+    s.nina = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Nina, me);
+    rt::post_info(*this, "tick");
+}
+
+void DiagnosticsPlugin::handle_info(const char* info, DiagnosticsPluginState& s) {
+    const std::string_view what = info;
+    if (what == "tick") {
+        look(*this, s);
+        rt::process_timers().send_after(1000, *this, "tick");
+    } else if (what == "listeners") {
+        broadcast_events_diagnostics_state(s.now);
+    }
+}
+
+DiagnosticsState DiagnosticsPlugin::handle_call(const DiagnosticsNow&, DiagnosticsPluginState& s) { return s.now; }
+
+DiagnosticsExplanation DiagnosticsPlugin::handle_call(const DiagnosticsExplain& ask, DiagnosticsPluginState& s) {
+    DiagnosticsExplanation m{};
+    const std::string_view code = ask.code;
+    const auto& now = s.picture.faults;
+    const auto f = std::find_if(now.begin(), now.end(), [&](const auto& one) { return one.code == code; });
+    const auto& past = s.history->all();
+    const auto of = [&](const auto& e) { return e.code == code; };
+    m.times = uint32_t(std::count_if(past.begin(), past.end(), of));
+    m.has_fault = true;
+    diag::Fault one;
+    if (f != now.end()) {
+        one = *f;
+    } else {
+        one.code = code;
+        if (const auto last = std::find_if(past.rbegin(), past.rend(), of); last != past.rend()) one.origin = last->origin, one.by = last->by;
+        one.entry = diag::entryOf(s.codes, one.origin, code);
+        if (code.empty() || (!one.entry && !m.times)) return m.reason = PLUGIN_NO_SUCH, m;
+    }
+    m.reason = PLUGIN_OK;
+    m.present = f != now.end() && one.status != diag::Status::Stored && one.status != diag::Status::LastHeard;
+    m.explained = one.entry != nullptr;
+    fill(m.fault, one);
+    if (one.entry) put(m.words, one.entry->words), put(m.advice, one.entry->advice);
+    if (f != now.end() && one.origin == diag::Origin::Car)
+        for (const auto& value : detail(one.code, one.by)) {
+            if (m.when_it_came_count == std::size(m.when_it_came)) break;
+            auto& to = m.when_it_came[m.when_it_came_count++];
+            put(to.name, value.name), put(to.value, value.value), put(to.unit, value.unit);
+        }
+    return m;
+}
+
+DiagnosticsPast DiagnosticsPlugin::handle_call(const DiagnosticsHistory& ask, DiagnosticsPluginState& s) {
+    DiagnosticsPast m{};
+    m.reason = PLUGIN_OK;
+    put(m.kept_since, words(s.history->since()));
+    const auto& all = s.history->all();
+    for (auto e = all.rbegin(); e != all.rend(); ++e) {
+        if (*ask.code && e->code != ask.code) continue;
+        if (m.episode_count == std::size(m.episode)) {
+            ++m.more;
+            continue;
+        }
+        auto& to = m.episode[m.episode_count++];
+        put(to.code, e->code);
+        to.origin = DiagnosticsOrigin(e->origin);
+        if (const auto entry = diag::entryOf(s.codes, e->origin, e->code)) put(to.title, entry->title);
+        put(to.came, words(e->came));
+        put(to.went, words(e->went));
+        to.there_still = e->seen;
+        put(to.car_was, e->car);
+        if (e->outside) to.outside_celsius[to.outside_celsius_count++] = *e->outside;
+    }
+    return m;
+}
+
+}  // namespace system_diagnostics

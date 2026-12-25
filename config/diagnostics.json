@@ -1,0 +1,8 @@
+{
+  "package": "system.diagnostics",
+  "nodes": {},
+  "aliases": {
+    "process": "diagnostics_plugin",
+    "view": "diagnostics_view"
+  }
+}

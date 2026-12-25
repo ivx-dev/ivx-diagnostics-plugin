@@ -1,0 +1,44 @@
+# The Onboard Debugger, a plugin of the car in a repository of its own. It builds by itself against ivx-hmi; Bazel ignores the
+# overrides of a dependency, so those of ivx-hmi's own dependencies are here again, and have to be the same as there.
+module(name = "diagnostics", version = "0.1.0")
+
+bazel_dep(name = "platforms", version = "0.0.11")
+bazel_dep(name = "rules_cc", version = "0.2.17")
+bazel_dep(name = "rules_pkg", version = "1.1.0")
+bazel_dep(name = "rules_python", version = "1.7.0")
+bazel_dep(name = "nlohmann_json", version = "3.12.0.bcr.1")  # the table of codes
+
+bazel_dep(name = "ivx_hmi", version = "0.0.0")
+git_override(
+    module_name = "ivx_hmi",
+    commit = "f79489fc35ed303c380ce24827747de9a98c040f",
+    remote = "https://github.com/ivx-dev/ivx-hmi.git",
+)
+
+bazel_dep(name = "ivx_toolchain", version = "0.1.0")
+git_override(
+    module_name = "ivx_toolchain",
+    commit = "29d0b25d94f96e5b856b62585579b271c996625a",
+    remote = "https://github.com/ivx-dev/ivx-toolchain.git",
+)
+register_toolchains("@ivx_toolchain//toolchain:all", dev_dependency = True)
+
+bazel_dep(name = "ivx", version = "0.0.0")
+git_override(
+    module_name = "ivx",
+    commit = "e76d60b0f1e4a48990f7248e6317884017e8c174",
+    remote = "https://github.com/ivx-dev/ivx.git",
+)
+
+bazel_dep(name = "pero_theia", version = "0.1.0")
+git_override(
+    module_name = "pero_theia",
+    commit = "12b7ff0b84695909acf85ad00c6a293bb349828c",
+    # Theia writes the hour and the commit into its supervisor, so it was another program in each run, and every test
+    # that starts one ran again. Here they stay the same; an image's supervisor is built by its recipe and has them.
+    patch_cmds = [
+        "sed -i 's/sha=[$][$](git[^)]*)/sha=not-stamped/; s/ts=[$][$](date[^)]*)/ts=not-stamped/; s/^    local = True,$//' platform/supervisor/impl/BUILD.bazel",
+        "test 2 = $(grep -c not-stamped platform/supervisor/impl/BUILD.bazel)",
+    ],
+    remote = "https://github.com/perotheia/theia.git",
+)

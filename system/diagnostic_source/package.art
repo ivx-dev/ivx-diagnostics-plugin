@@ -1,0 +1,58 @@
+// What the diagnostics plugin needs of whoever reads faults: the service that talks to the car's control units (instance 0),
+// and the one that watches our own unit's software (instance 1). A PROPOSAL to Theia: its services/diag serves a workshop's
+// tester that reads us, and none of its messages lists what the car has (read at 12b7ff0b).
+//
+// Asked, not told. The answer is the whole list each time: what appeared and what went is the difference of two answers, so
+// no lost event can leave a fault standing or hide one.
+//
+// The car's number (VIN) is in no message here, and is never asked for.
+package system.diagnostic_source
+
+enum SourceReadiness {
+    SOURCE_NOT_SAID = 0
+    SOURCE_READY = 1            // the list is what the units say now. Empty means: they have no fault
+    SOURCE_STARTING = 2         // not all units have been asked yet: the list says nothing
+    SOURCE_NO_LINK = 3          // the service runs and reaches no unit
+}
+enum SourceFaultStatus {
+    SOURCE_FAULT_NOT_SAID = 0
+    SOURCE_FAULT_PRESENT = 1    // it is so now
+    SOURCE_FAULT_STORED = 2     // it was so, and the unit remembers it
+    SOURCE_FAULT_PENDING = 3    // seen once: the unit is not sure yet
+}
+message SourceFault {
+    string code [max_size:16]   // as the unit has it: "C0101", "B1A00-13"
+    string unit [max_size:32]   // which control unit says it
+    SourceFaultStatus status
+}
+message SourceFaults {
+    bool stand_in               // made up, for tests and the emulator
+    SourceReadiness readiness
+    repeated SourceFault fault [max_count:32]
+    uint32 more                 // so many beyond these
+}
+message SourceFaultsGet { }
+
+// What the unit kept of the moment when the fault appeared: its freeze frame, in the service's own words.
+message SourceValue {
+    string name [max_size:32]
+    string value [max_size:24]
+    string unit [max_size:12]   // of measure; empty: none
+}
+message SourceDetailGet { string code [max_size:16]  string unit [max_size:32] }
+message SourceDetail {
+    bool found                  // no: the unit keeps none, or cannot be asked now
+    repeated SourceValue value [max_count:12]
+}
+
+interface clientServer DiagnosticReading {
+    operation Faults(in request: SourceFaultsGet) returns SourceFaults
+    operation Detail(in request: SourceDetailGet) returns SourceDetail
+}
+
+node atomic DiagnosticSource {
+    tipc type=0xd0495203 instance=0
+    requires_timers
+    reporting = true
+    ports { server reading provides DiagnosticReading }
+}

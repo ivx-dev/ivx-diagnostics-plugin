@@ -1,0 +1,31 @@
+form: 2   # of nina/, as the specification of her plugins counts them (8.11); an older Nina says that she is too old
+# Nina's tools of the car's faults: each is one operation of system.diagnostics.DiagnosticsControl, named by its two
+# messages. All three only read: there is no deed here, so no nina/rules.
+state: {request: DiagnosticsNow, reply: DiagnosticsState}   # what she reads after Attach and after PluginChanged
+about: car_fault
+tools:
+  - name: diagnostics_now
+    request: DiagnosticsNow
+    reply: DiagnosticsState
+    description: >-
+      What the car itself says is wrong with it now: each fault with its code, a short title, how serious it is and
+      whether to drive on. verdict says whether the car could be asked at all.
+    deadline_ms: 1000
+  - name: diagnostics_explain
+    request: DiagnosticsExplain
+    reply: DiagnosticsExplanation
+    description: >-
+      One fault in full: what it means, what to do, and what the car kept of the moment when it came. Only what the
+      car's own table says of the code.
+    fields:
+      code: {required: true, description: "the fault's code, as it stands in diagnostics_now or diagnostics_history"}
+    deadline_ms: 1500
+  - name: diagnostics_history
+    request: DiagnosticsHistory
+    reply: DiagnosticsPast
+    description: >-
+      When faults were there before: each time with when it was first seen, when it was gone, whether the car was
+      driving, and the temperature outside. The newest first.
+    fields:
+      code: {description: "only this fault's, by its code; leave it out for all of them"}
+    deadline_ms: 1000

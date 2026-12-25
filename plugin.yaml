@@ -1,0 +1,16 @@
+name: diagnostics
+id: 23                      # ivx manifests/addresses.yaml
+version: 0.1.0
+category: management/devices
+description: what the car says is wrong with it, in plain words, and what was wrong before
+targets: [ivx]
+needs: [ivx-view/2]
+system:
+  folders: [state]          # the history
+view:
+  title: Car check
+  library: libDiagnosticsView.so
+  qml: Diagnostics.View
+  icon: car
+  order: 60
+  presentations: [{id: full, kind: full}, {id: card, kind: card, compact: true}]

@@ -1,0 +1,8 @@
+load("@ivx_hmi//bazel:node.bzl", "node_messages")
+
+node_messages(
+    name = "diagnostic_source",
+    options = "diagnostic_source.options",
+    package = "diagnostic_source",
+    proto = "diagnostic_source.proto",
+)

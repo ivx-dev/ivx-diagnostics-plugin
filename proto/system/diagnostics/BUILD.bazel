@@ -1,0 +1,12 @@
+load("@ivx_hmi//bazel:node.bzl", "node_messages")
+
+exports_files(["diagnostics.options", "diagnostics.proto"])
+
+node_messages(
+    name = "diagnostics",
+    package = "diagnostics",
+    options = "diagnostics.options",
+    proto = "diagnostics.proto",
+    imports = ["@ivx_hmi//plugins/common:proto/system/ivx_plugin/ivx_plugin.proto"],
+    deps = ["@ivx_hmi//plugins/common:messages"],
+)

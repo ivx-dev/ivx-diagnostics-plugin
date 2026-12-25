@@ -1,0 +1,44 @@
+# The Onboard Debugger
+
+What the car says is wrong with it, in plain words, what to do about it, and what was wrong before: on a card, in the
+opened view, and by Nina's three tools. It reads and tells. It clears no fault, resets nothing, sets nothing in the
+vehicle, does not read the car's number, and sends nothing out of the car.
+
+This repository is private: nothing of it goes into a public one, onto a public page or to an outside service.
+Definition: IVX-VEH-002 5.11, work on s-a5ed9b30.
+
+| | |
+|---|---|
+| `system/diagnostics/` | the model: state, `Now`, `Explain`, `History`. All three read |
+| `system/diagnostic_source/` | the port to whoever reads faults, instance 0 the car's units, 1 our own unit. A proposal to Theia, which has no such service yet; until then `standin/` answers |
+| `core/` | what it thinks, in plain C++: the table of codes, the car's signals and what they mean, the picture of all sources, the history |
+| `codes/` | the form of the table of codes, a checker, and a made-up table for the stand-in |
+| `apps/*/impl/`, `qml/` | the process and the view. `apps/*/lib`, `apps/*/main`, `proto/`, `config/`, `standin/lib` are generated |
+| `nina/` | her tools and her prompt |
+
+What it holds to:
+
+- Not there, no link, still asking and "asked, and no fault" are four things. Only the last is told as good.
+- A source that falls silent ends nothing: its fault stays as "last heard", and the car is not called well.
+- A code that the table does not have is shown as the code and "not in this car's table". Whether to drive on is then
+  not known, and never a yes.
+- What our own unit has is kept apart and never called the car's.
+- What a stand-in or a simulated vehicle says is said to be made up.
+
+| Environment | |
+|---|---|
+| `IVX_DIAGNOSTICS_CODES` | the car's table; none: no code can be explained |
+| `IVX_VEHICLE_BROKER`, `_CA`, `_NAME`, `_TOKEN` | the Databroker, with a token that reads the paths of `core/Signals.cpp` and nothing else (ivx-hmi `vehicle/README.md`) |
+| `IVX_VEHICLE_KIND` | `vehicle` in a car; anything else: its signals are a simulated car's |
+
+## Building and testing
+
+The commit of ivx-hmi in `MODULE.bazel` is what it is built with.
+
+    IVX_HMI=/a/checkout/that/cannot/push tools/rig test       # the general check and planted faults, with all processes
+    IVX_HMI=... tools/rig test @diagnostics//core/...         # the thinking alone
+    IVX_HMI=... tools/rig generate                            # after a change of system/
+
+`tests/diagnostics_faults.cpp` plants the faults; `standin/standin.cc` has the lines that the stand-in reads.
+
+Not there yet: a real diagnostic service, a real car's table, telling a new fault aloud by itself, and a run in an image.

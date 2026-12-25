@@ -1,0 +1,54 @@
+#!/bin/sh
+# This plugin inside a checkout of ivx-hmi, for what only exists there: Theia's generator and the tests with all processes.
+#
+#   tools/rig generate          after a change of system/: makes apps/*/lib, proto/, config/ and standin/lib anew here
+#   tools/rig test [TARGET...]  the general check and the plugin's own, whole: supervisor, IVI Core, Databroker, stand-ins
+#   tools/rig bazel ...         any other command there
+#   tools/rig run COMMAND...    a script of it: run scripts/nina-check diagnostics
+#
+# IVX_HMI: the checkout. It gets a copy of these private files, so it has to be one that cannot push:
+#   git clone https://github.com/ivx-dev/ivx-hmi X && git -C X remote set-url --push origin none
+# generate needs THEIA_ROOT and its `artheia` on PATH, as ivx-hmi's plugins/generate does.
+set -eu
+here=$(cd "$(dirname "$0")/.." && pwd)
+hmi=${IVX_HMI:?IVX_HMI: a checkout of ivx-hmi that cannot push}
+case $(git -C "$hmi" remote get-url --push origin) in *github.com*) echo "$hmi can push to GitHub: these files are private" >&2; exit 1;; esac
+there=$hmi/plugins/diagnostics
+command=${1:?generate, test, bazel or run}
+shift
+
+rm -rf "$there"
+mkdir -p "$there"
+(cd "$here" && tar -cf - --exclude=.git --exclude='bazel-*' --exclude=MODULE.bazel.lock .) | tar -xf - -C "$there"
+ln -s ../../common/system/ivx_plugin "$there/system/ivx_plugin"
+(cd "$hmi" && git checkout -q -- .bazelignore MODULE.bazel tests/node-plugin/BUILD.bazel)
+echo plugins/diagnostics >> "$hmi/.bazelignore"
+printf '\nbazel_dep(name = "diagnostics", version = "0.1.0")\nlocal_path_override(\n    module_name = "diagnostics",\n    path = "plugins/diagnostics",\n)\n' >> "$hmi/MODULE.bazel"
+cat "$here/tests/BUILD.rig" >> "$hmi/tests/node-plugin/BUILD.bazel"
+for f in "$here"/tests/diagnostics*.cpp; do [ ! -f "$f" ] || cp "$f" "$hmi/tests/node-plugin/own/"; done
+
+run() { (cd "$hmi" && systemd-run --user --scope -q -p MemoryMax=14G -p MemorySwapMax=0 nice scripts/bazel "$@"); }
+case $command in
+generate)
+    (cd "$hmi" && plugins/generate plugins/diagnostics)
+    tmp=$(mktemp -d)
+    trap 'rm -r "$tmp"' EXIT
+    mkdir -p "$tmp/system"
+    cp -r "$here/system/diagnostic_source" "$tmp/system/"
+    printf 'package system.diagnostic_source\n\ncomposition Source { prototype DiagnosticSource diagnostic_source }\n' > "$tmp/system/diagnostic_source/component.art"
+    (cd "$tmp" && artheia gen-fc system/diagnostic_source/component.art --composition Source --out apps --proto-out proto)
+    for d in apps/DiagnosticsPlugin/lib apps/DiagnosticsPlugin/main apps/DiagnosticsView/lib apps/DiagnosticsView/library config proto/system/diagnostics; do
+        mkdir -p "$here/$d"
+        cp "$there/$d"/* "$here/$d/"
+    done
+    mkdir -p "$here/standin/lib" "$here/proto/system/diagnostic_source"
+    cp "$tmp"/apps/Source/lib/*.hh "$tmp/apps/Source/main/main.cc" "$here/standin/lib/"
+    cp "$tmp"/proto/system/diagnostic_source/diagnostic_source.* "$here/proto/system/diagnostic_source/"
+    ;;
+test)
+    [ $# -gt 0 ] || set -- //tests/node-plugin:diagnostics_test //tests/node-plugin:diagnostics_faults_test @diagnostics//core/...
+    run test --lockfile_mode=update --jobs="${JOBS:-3}" --test_output=errors "$@"
+    ;;
+bazel) run "$@" ;;
+run) (cd "$hmi" && "$@") ;;
+esac
