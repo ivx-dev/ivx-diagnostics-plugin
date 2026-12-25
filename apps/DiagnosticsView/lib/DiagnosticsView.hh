@@ -44,6 +44,7 @@ namespace system_diagnostics {
 // signatures readable.
 using DiagnosticsNow = system_diagnostics_DiagnosticsNow;
 using DiagnosticsState = system_diagnostics_DiagnosticsState;
+using DiagnosticsOpen = system_diagnostics_DiagnosticsOpen;
 using DiagnosticsExplain = system_diagnostics_DiagnosticsExplain;
 using DiagnosticsExplanation = system_diagnostics_DiagnosticsExplanation;
 using DiagnosticsHistory = system_diagnostics_DiagnosticsHistory;

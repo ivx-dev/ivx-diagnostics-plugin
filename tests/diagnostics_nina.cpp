@@ -12,13 +12,13 @@ int main(int argc, char** argv) {
 
     auto said = rig.read("is anything wrong with the car", "diagnostics_now");
     CHECK(said.contains("DIAG_NOT_KNOWN") && !said.contains("DIAG_NOTHING_REPORTED") && !said.contains("DIAG_SOMETHING_WRONG"));
-    CHECK(said.contains("I cannot tell: I have not heard from the car's control units, nor from the car's own signals or this screen's own software.") && said.contains("\"look_also\":\"the car's manual\""));
+    CHECK(said.contains("I cannot tell: I have not heard from the car's control units, nor from the car's own signals or this screen's own software.") && said.contains("\"look_also\":\"the car's manual\"") && said.contains("stop where it is safe and have it looked at"));
     std::puts("PASS DN-01 the car could not be asked: she is told that it is not known");
 
     CHECK(rig.vehicle("signal Vehicle.Body.Lights.Brake.IsDefect is true\nsignal Vehicle.Diagnostics.DTCList list Z9999\nsignal Vehicle.Exterior.AirTemperature number -4.5\n"));
     CHECK(Rig::wait([&] { return rig.core->see("diagnostics")["state"].toObject()["faults"].toArray().size() == 2; }));
     said = rig.read("and now", "diagnostics_now");
-    CHECK(said.contains("DIAG_SOMETHING_WRONG") && said.contains("The brake light is defective") && said.contains("DIAG_DRIVE_CAREFULLY") && said.contains("Z9999") && said.contains("\"stand_in\":true") && !said.contains("look_also"));
+    CHECK(said.contains("DIAG_SOMETHING_WRONG") && said.contains("The brake light is defective") && said.contains("DIAG_DRIVE_CAREFULLY") && said.contains("Z9999") && said.contains("\"stand_in\":true") && !said.contains("look_also") && said.contains("say_first_if_something_was_noticed"));
     std::puts("PASS DN-02 she has each fault by its title, whether to drive on, and that it is made up");
 
     const auto ask = [&](const char* line, const char* tool, const QString& args) {

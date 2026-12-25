@@ -9,7 +9,7 @@ Definition: IVX-VEH-002 5.11, work on s-a5ed9b30.
 
 | | |
 |---|---|
-| `system/diagnostics/` | the model: state, `Now`, `Explain`, `History`. All three read |
+| `system/diagnostics/` | the model: state, `Now`, `Explain`, `History`, which read, and `Open`, which one the view shows |
 | `system/diagnostic_source/` | the port to whoever reads faults, instance 0 the car's units, 1 our own unit. A proposal to Theia, which has no such service yet; until then `standin/` answers |
 | `core/` | what it thinks, in plain C++: the table of codes, the car's signals and what they mean, the picture of all sources, the history |
 | `codes/` | the form of the table of codes, a checker, and a made-up table for the stand-in |
@@ -27,6 +27,10 @@ What it holds to:
   not known, and never a yes.
 - What the manual says is asked of the car's manual (plugin 24) when a person wants it, and shown as it is written there, with its
   page. A passage that fits only weakly is told as none; no manual, one that cannot be read, and no answer are three things.
+- The opened view has two faces: in a third of the screen the worst fault and what to do (`Simple.qml`), from two thirds on the list,
+  the one that is open and what was before (`Full.qml`). Which one is open is in the state (`Open`), and in neither face.
+- To somebody who noticed something a caution comes first, whatever the list says: it is in every answer
+  (`say_first_if_something_was_noticed`), so that it is not left to her model.
 - What our own unit has is kept apart and never called the car's.
 - What a stand-in or a simulated vehicle says is said to be made up.
 

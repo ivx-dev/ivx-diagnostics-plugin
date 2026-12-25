@@ -34,6 +34,10 @@ void addLastHeard(Picture& picture, const History& history, const Codes& codes);
 // wrong: a person who sees a warning light asks too, and the car may not know of it.
 std::string say(const Picture& picture);
 
+// To somebody who noticed something. The car may not know of it, so it stands beside every list, a full one too.
+inline constexpr const char* FirstIfNoticed = "If it is red, blinking, burning, smoking or shaking: stop where it is safe and have it looked at. "
+                                              "Anything else: drive carefully and have it looked at soon.";
+
 const Entry* entryOf(const Codes& codes, Origin origin, std::string_view code);
 
 }  // namespace diag

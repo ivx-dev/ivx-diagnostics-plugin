@@ -89,6 +89,13 @@ bool History::look(std::vector<Fault>& faults, const std::function<bool(const Ep
             changed = true;
             continue;
         }
+        // A signal said it first, and now the unit's own service does: from here on it is the service that knows when it is gone. Not the
+        // other way: a signal that has no codes does not end what a silent service has said.
+        if (e->origin == Origin::Signal && f.origin == Origin::Car) {
+            e->origin = f.origin;
+            e->by = clean(f.by);
+            changed = true;
+        }
         e->seen = true;
         f.since = e->came;
     }

@@ -45,15 +45,13 @@ int main(int argc, char** argv) {
     CHECK(rig.core->says("diagnostics", "diagnostics.fault.Z9999-07/gearbox", "Fault Z9999-07: not in this car's table|Not known whether to drive on"));
     CHECK(rig.core->says("diagnostics", "diagnostics.fault.X0303/climate", "The cabin air filter is full|over, only remembered"));
     CHECK(rig.core->says("diagnostics", "diagnostics.standIn", "Stand-in: these faults are made up") && rig.core->ask("grab diagnostics full") == "ok");
-    CHECK(rig.core->press("diagnostics", "diagnostics.fault.X0202/brakes"));
     CHECK(rig.core->says("diagnostics", "diagnostics.title", "The left front wheel's speed sensor gives no signal"));
     CHECK(rig.core->says("diagnostics", "diagnostics.drive", "Drive on carefully · X0202 · brakes"));
     CHECK(rig.core->says("diagnostics", "diagnostics.came", "When it came: speed 43 km/h, road side left"));
-    CHECK(rig.core->ask("grab diagnostics one") == "ok" && rig.core->press("diagnostics", "diagnostics.back"));
+    CHECK(rig.core->ask("grab diagnostics one") == "ok");
     CHECK(rig.core->press("diagnostics", "diagnostics.fault.Z9999-07/gearbox"));
     CHECK(rig.core->says("diagnostics", "diagnostics.words", "Nobody here knows what this code means. A workshop does: tell them the code."));
     CHECK(call(R"(explain {"code":"nonsense"})")["done"] == false && call(R"(clear {"code":"X0202"})")["done"] == false && call("reset {}")["done"] == false);
-    CHECK(rig.core->press("diagnostics", "diagnostics.back"));
     // In the table, which does not say whether to drive on: that is no yes.
     CHECK(says("car", "fault X0404 heater present\n") && rig.core->says("diagnostics", "diagnostics.fault.X0404/heater", "The rear window heater has no current|Not known whether to drive on"));
     CHECK(says("car", "fault X0202 brakes present\nfault X0303 climate stored\nfault Z9999-07 gearbox pending\n") && becomes("something wrong", 3));
@@ -88,7 +86,7 @@ int main(int argc, char** argv) {
     CHECK(card("Last heard: Engine oil low") && state()["car"] == "heard");
     CHECK(rig.vehicle("signal Vehicle.Body.Lights.Brake.IsDefect is false\nsignal Vehicle.Diagnostics.DTCList list\nsignal Vehicle.Powertrain.CombustionEngine.EngineOil.Level word NORMAL\n") && becomes("nothing reported", 0));
     CHECK(episodes("Body.Lights.Brake.IsDefect")[0].toObject()["went"] != "");
-    CHECK(rig.show(d, "full") && rig.core->press("diagnostics", "diagnostics.history") && rig.core->ask("grab diagnostics past") == "ok");
+    CHECK(rig.show(d, "full") && rig.core->ask("grab diagnostics past") == "ok");
     std::puts("PASS DG-04 the history: silence and a crash end nothing, and what is seen to be gone has its end");
 
     // ---- Who hangs holds nobody up.
@@ -97,5 +95,20 @@ int main(int argc, char** argv) {
     CHECK(rig.vehicle("signal Vehicle.Body.Lights.Brake.IsDefect is false\n") && becomes("not known", 0));
     CHECK(::kill(pid_t(car->process.processId()), SIGCONT) == 0 && becomes("nothing reported", 0));
     std::puts("PASS DG-05 a service that hangs is not heard, the car's signals are told all the same, and nothing is called well");
+
+    // ---- The two faces, over what the state says is open.
+    CHECK(says("car", "fault X0101 brakes present\nfault X0202 brakes present\nfault X0303 climate stored\n") && becomes("something wrong", 3));
+    const auto shows = [&](const char* what, const char* words) { return rig.core->says("diagnostics", what, words); };
+    CHECK(rig.core->ask("show diagnostics full two_thirds") == "ok" && shows("diagnostics.title", "The brake booster has too little vacuum"));  // nobody has chosen: the worst
+    CHECK(rig.core->press("diagnostics", "diagnostics.fault.X0202/brakes") && shows("diagnostics.title", "The left front wheel's speed sensor gives no signal"));
+    CHECK(rig.core->ask("grab diagnostics face-two-thirds") == "ok" && rig.core->ask("room diagnostics third") == "ok");
+    CHECK(shows("diagnostics.title", "The brake booster has too little vacuum") && shows("diagnostics.drive", "Stop where it is safe") && shows("diagnostics.more", "And one more: a wider view lists both"));
+    CHECK(shows("diagnostics.advice", "Stop where it is safe and do not drive on.") && rig.core->ask("grab diagnostics face-third") == "ok");
+    CHECK(rig.core->ask("room diagnostics whole") == "ok" && shows("diagnostics.title", "The left front wheel's speed sensor gives no signal") && rig.core->ask("grab diagnostics face-whole") == "ok");
+    for (int i = 0; i < 6; ++i) CHECK(rig.core->ask(i % 2 ? "room diagnostics whole" : "room diagnostics third") == "ok");  // answers come to a face that has gone
+    CHECK(state()["openCode"] == "X0202" && call(R"(open {"code":""})")["done"] == true && shows("diagnostics.title", "The brake booster has too little vacuum"));
+    CHECK(says("car", "") && becomes("nothing reported", 0) && rig.core->ask("room diagnostics third") == "ok" && rig.core->ask("text diagnostics diagnostics.empty").startsWith("The car has reported no fault."));
+    CHECK(rig.core->ask("grab diagnostics face-third-empty") == "ok");
+    std::puts("PASS DG-06 a third shows the worst and what to do, two thirds and all of it the list with the one that is open; a change of size loses nothing");
     return 0;
 }

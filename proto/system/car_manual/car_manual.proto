@@ -45,6 +45,11 @@ message CarManualPassage {
     string text = 3;
 }
 
+message CarManualOpened {
+    repeated uint32 path = 1;
+    uint32 picture = 2;
+}
+
 message CarManualState {
     system_ivx_plugin.PluginStamp stamp = 1;
     CarManualReady ready = 2;
@@ -52,10 +57,11 @@ message CarManualState {
     string asked = 4;
     CarManualFit fit = 5;
     repeated CarManualPlace found = 6;
+    repeated CarManualOpened open = 7;
 }
 
 message CarManualNow {
-    // empty body
+    bool screen = 1;
 }
 
 message CarManualFind {

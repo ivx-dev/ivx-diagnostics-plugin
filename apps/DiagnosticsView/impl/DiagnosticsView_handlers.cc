@@ -40,10 +40,19 @@ QVariantMap DiagnosticsInView::map(const State& s) {
     QVariantList faults;
     for (size_t i = 0; i < s.fault_count; ++i) faults.append(system_diagnostics::map(s.fault[i]));
     return {{"standIn", s.stand_in}, {"verdict", word(s.verdict)}, {"car", word(s.car)}, {"signals", word(s.car_signals)}, {"thisUnit", word(s.this_unit)},
-            {"faults", faults}, {"more", s.more}};
+            {"faults", faults}, {"more", s.more}, {"openCode", QString::fromUtf8(s.open_code)}, {"openManual", s.open_manual}};
 }
 
-std::optional<QVariantMap> DiagnosticsInView::act(Ref& plugin, const ivx::ViewCall& call, const Tell&) {
+std::optional<QVariantMap> DiagnosticsInView::act(Ref& plugin, const ivx::ViewCall& call, const Tell& tell) {
+    if (call.operation == QLatin1String("open")) {
+        DiagnosticsOpen m{};
+        if (!code(m, call)) return QVariantMap{{"done", false}};
+        m.manual = call.arguments["manual"].toBool();
+        const auto r = rt::call<DiagnosticsState>(plugin, m, 0, 1000);
+        if (r.tag != rt::CallTag::Reply) return std::nullopt;
+        tell(r.reply);
+        return QVariantMap{{"done", true}};
+    }
     if (call.operation == QLatin1String("explain")) {
         DiagnosticsExplain m{};
         if (!code(m, call)) return QVariantMap{{"done", false}};

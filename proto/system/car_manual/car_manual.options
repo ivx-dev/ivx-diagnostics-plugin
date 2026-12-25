@@ -14,9 +14,11 @@ system_car_manual.CarManualAbout.language   max_size:8
 system_car_manual.CarManualPlace.place   max_size:164
 system_car_manual.CarManualPlace.page   max_count:1
 system_car_manual.CarManualPassage.text   max_size:1004
+system_car_manual.CarManualOpened.path   max_count:8
 system_car_manual.CarManualState.about   max_count:1
 system_car_manual.CarManualState.asked   max_size:204
 system_car_manual.CarManualState.found   max_count:3
+system_car_manual.CarManualState.open   max_count:1
 system_car_manual.CarManualFind.question   max_size:204
 system_car_manual.CarManualFind.other   max_size:204
 system_car_manual.CarManualFound.about   max_count:1

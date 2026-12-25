@@ -77,8 +77,15 @@ message DiagnosticsState {
     // Of an empty list, to be said as it is: what the car has not reported, and who was not heard. Empty: there are faults to tell.
     string say [max_size:300]
     string look_also [max_size:32]      // beside say: where what a person sees, hears or smells is looked up
+    // In every answer: what is said first, whatever stands in the list, to somebody who saw, heard, smelled or felt something.
+    string say_first_if_something_was_noticed [max_size:240]
+    string open_code [max_size:64]      // what the opened view shows of the list; empty: nobody has chosen one. Both of its faces read it
+    bool open_manual                    // and what the manual says of it
 }
 message DiagnosticsNow { }
+
+// The person opens one in the view, or none; `manual`: with what the manual says of it. Only what is shown changes.
+message DiagnosticsOpen { string code [max_size:64]  bool manual }
 
 message DiagnosticsExplain { string code [max_size:64] }    // as in DiagnosticsFault
 message DiagnosticsMeasure { string name [max_size:32]  string value [max_size:24]  string unit [max_size:12] }
@@ -134,6 +141,7 @@ message DiagnosticsManualPassage {
 
 interface clientServer DiagnosticsControl {
     operation Now(in request: DiagnosticsNow) returns DiagnosticsState                  // reads
+    operation Open(in request: DiagnosticsOpen) returns DiagnosticsState                // the view's own
     operation Explain(in request: DiagnosticsExplain) returns DiagnosticsExplanation    // reads
     operation History(in request: DiagnosticsHistory) returns DiagnosticsPast           // reads
     operation Manual(in request: DiagnosticsManual) returns DiagnosticsManualPassage     // reads

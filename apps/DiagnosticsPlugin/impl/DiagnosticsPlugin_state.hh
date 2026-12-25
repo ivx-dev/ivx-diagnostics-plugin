@@ -24,6 +24,8 @@ struct DiagnosticsPluginState {
     bool real = false, kept = true;
     system_diagnostics_DiagnosticsState now{};              // with its stamp
     std::string told;                                       // what it said, but for its stamp
+    std::string openCode;                                   // what a person has opened in the view
+    bool openManual = false;
     std::unique_ptr<ivx::plugin::Attach> core, nina;
 };
 

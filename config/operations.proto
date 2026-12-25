@@ -6,6 +6,7 @@ import "system/diagnostics/diagnostics.proto";
 
 service DiagnosticsControl {
     rpc Now(DiagnosticsNow) returns (DiagnosticsState) { option idempotency_level = NO_SIDE_EFFECTS; }
+    rpc Open(DiagnosticsOpen) returns (DiagnosticsState);
     rpc Explain(DiagnosticsExplain) returns (DiagnosticsExplanation) { option idempotency_level = NO_SIDE_EFFECTS; }
     rpc History(DiagnosticsHistory) returns (DiagnosticsPast) { option idempotency_level = NO_SIDE_EFFECTS; }
     rpc Manual(DiagnosticsManual) returns (DiagnosticsManualPassage) { option idempotency_level = NO_SIDE_EFFECTS; }

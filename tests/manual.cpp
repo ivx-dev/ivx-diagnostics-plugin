@@ -18,7 +18,7 @@ int main(int argc, char** argv) {
     const auto asks = [&](const char* code) { return QJsonDocument::fromJson(rig.core->ask(QString(R"(call diagnostics manual {"code":"%1"})").arg(code)).toUtf8()).object(); };
 
     CHECK(rig.vehicle("signal Vehicle.Powertrain.CombustionEngine.EngineOil.Level word LOW\nsignal Vehicle.Body.Lights.Brake.IsDefect is true\n"));
-    CHECK(rig.core->press("diagnostics", "diagnostics.fault.Powertrain.CombustionEngine.EngineOil.Level/") && rig.core->press("diagnostics", "diagnostics.manual"));
+    CHECK(rig.core->press("diagnostics", "diagnostics.manual"));
     CHECK(rig.core->says("diagnostics", "diagnostics.drive", "Stop where it is safe"));
     CHECK(rig.core->says("diagnostics", "diagnostics.manualPlace", "Warning lights and messages > Oil pressure light, red oil can"));
     CHECK(rig.core->ask("text diagnostics diagnostics.manualText").contains("Stop at once") && rig.core->says("diagnostics", "diagnostics.manualNote", "The manual of a made-up car, page 24"));

@@ -183,6 +183,8 @@ int main(int argc, char** argv) {
         // ops → register_call; senderReceiver `in` data → register_cast.
         config_mux.register_call<DiagnosticsNow, DiagnosticsState>(
             diagnostics_plugin_cfg, diagnostics_plugin);
+        config_mux.register_call<DiagnosticsOpen, DiagnosticsState>(
+            diagnostics_plugin_cfg, diagnostics_plugin);
         config_mux.register_call<DiagnosticsExplain, DiagnosticsExplanation>(
             diagnostics_plugin_cfg, diagnostics_plugin);
         config_mux.register_call<DiagnosticsHistory, DiagnosticsPast>(

@@ -1,4 +1,6 @@
 module Diagnostics.View
 Faults 1.0 Faults.qml
 Card 1.0 Card.qml
-Panel 1.0 Panel.qml
+Told 1.0 Told.qml
+Simple 1.0 Simple.qml
+Full 1.0 Full.qml

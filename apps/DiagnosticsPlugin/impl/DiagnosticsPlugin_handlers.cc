@@ -93,6 +93,9 @@ DiagnosticsState state(const DiagnosticsPluginState& s, bool standIn) {
     m.more = p.more;
     put(m.say, diag::say(p));
     put(m.look_also, *m.say ? "the car's manual" : "");
+    put(m.say_first_if_something_was_noticed, diag::FirstIfNoticed);
+    put(m.open_code, s.openCode);
+    m.open_manual = s.openManual;
     for (const auto& f : p.faults)
         if (m.fault_count < std::size(m.fault)) fill(m.fault[m.fault_count++], f);
         else ++m.more;
@@ -142,6 +145,7 @@ void DiagnosticsPlugin::init(DiagnosticsPluginState& s) {
     s.now.car = s.now.car_signals = s.now.this_unit = DIAG_NOT_HEARD;
     put(s.now.say, diag::say(s.picture));
     put(s.now.look_also, "the car's manual");
+    put(s.now.say_first_if_something_was_noticed, diag::FirstIfNoticed);
     pg_watch<DiagnosticsState>([this] { rt::post_info(*this, "listeners"); });
     const auto set = [](const char* name) { const char* value = std::getenv(name); return std::string(value ? value : ""); };
 
@@ -181,6 +185,19 @@ void DiagnosticsPlugin::handle_info(const char* info, DiagnosticsPluginState& s)
 }
 
 DiagnosticsState DiagnosticsPlugin::handle_call(const DiagnosticsNow&, DiagnosticsPluginState& s) { return s.now; }
+
+// Nina is not told: what is wrong with the car is what it was.
+DiagnosticsState DiagnosticsPlugin::handle_call(const DiagnosticsOpen& ask, DiagnosticsPluginState& s) {
+    const bool manual = ask.manual && *ask.code;
+    if (s.openCode == ask.code && s.openManual == manual) return s.now;
+    s.openCode = ask.code;
+    s.openManual = manual;
+    put(s.now.open_code, s.openCode);
+    s.now.open_manual = manual;
+    ++s.now.stamp.revision;
+    broadcast_events_diagnostics_state(s.now);
+    return s.now;
+}
 
 DiagnosticsExplanation DiagnosticsPlugin::handle_call(const DiagnosticsExplain& ask, DiagnosticsPluginState& s) {
     DiagnosticsExplanation m{};

@@ -172,6 +172,22 @@ void histories(const Codes& table) {
         History other(file, 7000, log);
         CHECK(other.all().empty() && other.since() == 7000 && content(file + ".unread") == "something else\n");
     }
+    // The list of codes said it, then the service did, and the list is silent now: the service ends it. Not so if the service is silent.
+    {
+        History h("", 1, log);
+        auto read = nothing();
+        ivx::vehicle::Reading list{};
+        list.list = {"X0101"};
+        read[at("Vehicle.Diagnostics.DTCList")] = list;
+        step(h, heard(), read, 10);
+        step(h, heard({fault("X0101", "brakes")}), nothing(), 20);
+        CHECK(h.all().size() == 1 && h.all()[0].origin == Origin::Car && h.all()[0].came == 10);
+        CHECK(step(h, heard(), nothing(), 30).verdict == V::NothingReported && h.all()[0].over && h.all()[0].went == 30);
+        step(h, heard({fault("X0101", "brakes")}), nothing(), 40);
+        list.list = {};
+        read[at("Vehicle.Diagnostics.DTCList")] = list;
+        CHECK(step(h, {}, read, 50).faults.size() == 1 && !h.all()[0].over);
+    }
     // A signal ends its own fault, when it is read and says so.
     {
         History h("", 1, log);

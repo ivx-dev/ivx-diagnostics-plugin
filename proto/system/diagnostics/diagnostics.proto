@@ -87,10 +87,18 @@ message DiagnosticsState {
     uint32 more = 8;
     string say = 9;
     string look_also = 10;
+    string say_first_if_something_was_noticed = 11;
+    string open_code = 12;
+    bool open_manual = 13;
 }
 
 message DiagnosticsNow {
     // empty body
+}
+
+message DiagnosticsOpen {
+    string code = 1;
+    bool manual = 2;
 }
 
 message DiagnosticsExplain {

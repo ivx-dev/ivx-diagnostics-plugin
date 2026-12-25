@@ -13,7 +13,7 @@ QtObject {
     // One calm line, or the worst first. A car that could not be asked is never told as a good one.
     readonly property string line: {
         if (!now.verdict) return ""
-        if (now.verdict === "nothing reported") return qsTr("The car has reported no fault")
+        if (now.verdict === "nothing reported") return cars.length ? qsTr("Only faults from before, which the car remembers") : qsTr("The car has reported no fault")
         if (now.verdict === "not known" && lost.length) return qsTr("Last heard: %1").arg(name(lost[0]))
         if (now.verdict === "not known") return now.car === "partly" ? qsTr("The car is still being asked") : qsTr("The car cannot be asked now")
         const others = here.length - 1 + (now.more ?? 0)
@@ -22,6 +22,12 @@ QtObject {
     }
 
     readonly property string unheard: [now.signals === "not heard" ? qsTr("the car's own signals") : "", now.thisUnit === "not heard" ? qsTr("this screen's own software") : ""].filter(Boolean).join(", ")
+
+    // Of a car that has no fault to show: never a comfort.
+    readonly property string empty: !now.verdict ? "" : [
+        now.verdict !== "nothing reported" ? qsTr("Whether something is wrong is not known.") : cars.length ? qsTr("The car has reported only faults that it remembers from before.") : qsTr("The car has reported no fault."),
+        unheard ? qsTr("Not heard: %1.").arg(unheard) : "",
+        qsTr("A light, a noise or a smell that you notice counts all the same: look it up in the car's manual.")].filter(Boolean).join(" ")
 
     function name(f) { return f.title || (f.origin === "this unit" ? qsTr("Fault %1") : qsTr("Fault %1: not in this car's table")).arg(f.code) }
     function drive(f) {
