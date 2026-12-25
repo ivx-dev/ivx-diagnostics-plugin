@@ -7,7 +7,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=86d3f3a95c324c9479bd8986968f4327"
 IVX_DIAGNOSTICS_GIT ??= "github.com/ivx-dev/ivx-diagnostics-plugin.git"
 IVX_DIAGNOSTICS_PROTOCOL ??= "https"
 # SRCREV_hmi is the image's own commit of ivx-hmi: its lock's. IVI Core refuses a view of another interface.
-# It has to be 4f13f18 or later (vehicle/link: a signal that is a list of words).
+# It has to be 20992fa or later (the catalogue's Beside, model.room).
 SRC_URI = "git://${IVX_DIAGNOSTICS_GIT};protocol=${IVX_DIAGNOSTICS_PROTOCOL};branch=main;name=diagnostics;destsuffix=diagnostics \
            git://github.com/ivx-dev/ivx-hmi.git;protocol=https;branch=main;name=hmi;destsuffix=hmi \
            file://ivx-diagnostics.scope file://ivx-diagnostics-standin.json file://diagnostics-standin"
@@ -15,7 +15,7 @@ SRCREV_FORMAT = "diagnostics"
 PV = "0.1+git"
 S = "${UNPACKDIR}/diagnostics"
 
-inherit qt6-cmake pkgconfig python3native
+inherit qt6-cmake pkgconfig python3native ivx-plugin
 
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native theia-node artheia-native nanopb-generator-native \
            protobuf-native nanopb-runtime nlohmann-json grpc grpc-native protobuf"
