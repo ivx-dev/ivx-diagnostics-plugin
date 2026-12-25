@@ -7,7 +7,7 @@ package system_diagnostics;
 import "system/ivx_plugin/ivx_plugin.proto";
 
 enum DiagnosticsOrigin {
-    DiagnosticsOrigin_DIAG_ORIGIN_UNKNOWN = 0;
+    DiagnosticsOrigin_DIAG_ORIGIN_UNSET = 0;
     DiagnosticsOrigin_DIAG_CAR = 1;
     DiagnosticsOrigin_DIAG_SIGNAL = 2;
     DiagnosticsOrigin_DIAG_THIS_UNIT = 3;

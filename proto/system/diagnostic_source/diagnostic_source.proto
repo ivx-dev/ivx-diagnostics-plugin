@@ -5,14 +5,14 @@ syntax = "proto3";
 package system_diagnostic_source;
 
 enum SourceReadiness {
-    SourceReadiness_SOURCE_NOT_SAID = 0;
+    SourceReadiness_SOURCE_READINESS_UNSET = 0;
     SourceReadiness_SOURCE_READY = 1;
     SourceReadiness_SOURCE_STARTING = 2;
     SourceReadiness_SOURCE_NO_LINK = 3;
 }
 
 enum SourceFaultStatus {
-    SourceFaultStatus_SOURCE_FAULT_NOT_SAID = 0;
+    SourceFaultStatus_SOURCE_FAULT_STATUS_UNSET = 0;
     SourceFaultStatus_SOURCE_FAULT_PRESENT = 1;
     SourceFaultStatus_SOURCE_FAULT_STORED = 2;
     SourceFaultStatus_SOURCE_FAULT_PENDING = 3;

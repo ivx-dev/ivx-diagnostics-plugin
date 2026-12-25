@@ -47,7 +47,7 @@ DiagnosticsVerdict told(diag::Picture::Verdict v) {
     return v == V::NothingWrong ? DIAG_NOTHING_WRONG : v == V::SomethingWrong ? DIAG_SOMETHING_WRONG : DIAG_NOT_KNOWN;
 }
 DiagnosticsOrigin told(diag::Origin o) {
-    return o == diag::Origin::Car ? DIAG_CAR : o == diag::Origin::Signal ? DIAG_SIGNAL : o == diag::Origin::Unit ? DIAG_THIS_UNIT : DIAG_ORIGIN_UNKNOWN;
+    return o == diag::Origin::Car ? DIAG_CAR : o == diag::Origin::Signal ? DIAG_SIGNAL : o == diag::Origin::Unit ? DIAG_THIS_UNIT : DIAG_ORIGIN_UNSET;
 }
 DiagnosticsStatus told(diag::Status s) {
     switch (s) {

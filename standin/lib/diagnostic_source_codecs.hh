@@ -47,19 +47,19 @@ THEIA_DECLARE_REMOTE_CODEC(system_diagnostic_source_SourceDetail)
 #endif
 
 // FC-wide enum aliases — the enum TYPE and each VALUE inside the FC namespace, so
-// impl code writes the readable `SourceReadiness` / `SOURCE_NOT_SAID`
+// impl code writes the readable `SourceReadiness` / `SOURCE_READINESS_UNSET`
 // instead of nanopb's double-prefixed name
 // (system_diagnostic_source_<Enum>_<Enum>_<VALUE>). Emitted ONCE here (this header
 // is #pragma once + included by every node header) — NOT per-node, so two node
 // headers in one TU don't redefine them.
 namespace system_diagnostic_source {
 using SourceReadiness = system_diagnostic_source_SourceReadiness;
-inline constexpr SourceReadiness SOURCE_NOT_SAID = system_diagnostic_source_SourceReadiness_SourceReadiness_SOURCE_NOT_SAID;
+inline constexpr SourceReadiness SOURCE_READINESS_UNSET = system_diagnostic_source_SourceReadiness_SourceReadiness_SOURCE_READINESS_UNSET;
 inline constexpr SourceReadiness SOURCE_READY = system_diagnostic_source_SourceReadiness_SourceReadiness_SOURCE_READY;
 inline constexpr SourceReadiness SOURCE_STARTING = system_diagnostic_source_SourceReadiness_SourceReadiness_SOURCE_STARTING;
 inline constexpr SourceReadiness SOURCE_NO_LINK = system_diagnostic_source_SourceReadiness_SourceReadiness_SOURCE_NO_LINK;
 using SourceFaultStatus = system_diagnostic_source_SourceFaultStatus;
-inline constexpr SourceFaultStatus SOURCE_FAULT_NOT_SAID = system_diagnostic_source_SourceFaultStatus_SourceFaultStatus_SOURCE_FAULT_NOT_SAID;
+inline constexpr SourceFaultStatus SOURCE_FAULT_STATUS_UNSET = system_diagnostic_source_SourceFaultStatus_SourceFaultStatus_SOURCE_FAULT_STATUS_UNSET;
 inline constexpr SourceFaultStatus SOURCE_FAULT_PRESENT = system_diagnostic_source_SourceFaultStatus_SourceFaultStatus_SOURCE_FAULT_PRESENT;
 inline constexpr SourceFaultStatus SOURCE_FAULT_STORED = system_diagnostic_source_SourceFaultStatus_SourceFaultStatus_SOURCE_FAULT_STORED;
 inline constexpr SourceFaultStatus SOURCE_FAULT_PENDING = system_diagnostic_source_SourceFaultStatus_SourceFaultStatus_SOURCE_FAULT_PENDING;

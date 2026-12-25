@@ -48,7 +48,7 @@ SourceFaults DiagnosticSource::handle_call(const SourceFaultsGet&, DiagnosticSou
         auto& f = m.fault[m.fault_count++];
         put(f.code, w[1]);
         put(f.unit, w[2]);
-        f.status = w[3] == "present" ? SOURCE_FAULT_PRESENT : w[3] == "stored" ? SOURCE_FAULT_STORED : w[3] == "pending" ? SOURCE_FAULT_PENDING : SOURCE_FAULT_NOT_SAID;
+        f.status = w[3] == "present" ? SOURCE_FAULT_PRESENT : w[3] == "stored" ? SOURCE_FAULT_STORED : w[3] == "pending" ? SOURCE_FAULT_PENDING : SOURCE_FAULT_STATUS_UNSET;
     }
     return m;
 }

@@ -55,14 +55,14 @@ THEIA_DECLARE_REMOTE_CODEC(system_diagnostics_DiagnosticsPast)
 #endif
 
 // FC-wide enum aliases — the enum TYPE and each VALUE inside the FC namespace, so
-// impl code writes the readable `DiagnosticsOrigin` / `DIAG_ORIGIN_UNKNOWN`
+// impl code writes the readable `DiagnosticsOrigin` / `DIAG_ORIGIN_UNSET`
 // instead of nanopb's double-prefixed name
 // (system_diagnostics_<Enum>_<Enum>_<VALUE>). Emitted ONCE here (this header
 // is #pragma once + included by every node header) — NOT per-node, so two node
 // headers in one TU don't redefine them.
 namespace system_diagnostics {
 using DiagnosticsOrigin = system_diagnostics_DiagnosticsOrigin;
-inline constexpr DiagnosticsOrigin DIAG_ORIGIN_UNKNOWN = system_diagnostics_DiagnosticsOrigin_DiagnosticsOrigin_DIAG_ORIGIN_UNKNOWN;
+inline constexpr DiagnosticsOrigin DIAG_ORIGIN_UNSET = system_diagnostics_DiagnosticsOrigin_DiagnosticsOrigin_DIAG_ORIGIN_UNSET;
 inline constexpr DiagnosticsOrigin DIAG_CAR = system_diagnostics_DiagnosticsOrigin_DiagnosticsOrigin_DIAG_CAR;
 inline constexpr DiagnosticsOrigin DIAG_SIGNAL = system_diagnostics_DiagnosticsOrigin_DiagnosticsOrigin_DIAG_SIGNAL;
 inline constexpr DiagnosticsOrigin DIAG_THIS_UNIT = system_diagnostics_DiagnosticsOrigin_DiagnosticsOrigin_DIAG_THIS_UNIT;

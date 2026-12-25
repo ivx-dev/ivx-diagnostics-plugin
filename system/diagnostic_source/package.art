@@ -9,13 +9,13 @@
 package system.diagnostic_source
 
 enum SourceReadiness {
-    SOURCE_NOT_SAID = 0
+    SOURCE_READINESS_UNSET = 0
     SOURCE_READY = 1            // the list is what the units say now. Empty means: they have no fault
     SOURCE_STARTING = 2         // not all units have been asked yet: the list says nothing
     SOURCE_NO_LINK = 3          // the service runs and reaches no unit
 }
 enum SourceFaultStatus {
-    SOURCE_FAULT_NOT_SAID = 0
+    SOURCE_FAULT_STATUS_UNSET = 0
     SOURCE_FAULT_PRESENT = 1    // it is so now
     SOURCE_FAULT_STORED = 2     // it was so, and the unit remembers it
     SOURCE_FAULT_PENDING = 3    // seen once: the unit is not sure yet

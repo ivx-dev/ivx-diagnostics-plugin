@@ -9,7 +9,7 @@ import system.ivx_plugin.*
 
 // Who says that something is wrong. Our own unit's faults are kept apart from the car's.
 enum DiagnosticsOrigin {
-    DIAG_ORIGIN_UNKNOWN = 0
+    DIAG_ORIGIN_UNSET = 0          // of a code that is only looked up in the table
     DIAG_CAR = 1                // a control unit of the car, by the diagnostic service
     DIAG_SIGNAL = 2             // the car itself, by a signal: a lamp's IsDefect, a brake's wear
     DIAG_THIS_UNIT = 3          // software of the infotainment unit itself, not the car
