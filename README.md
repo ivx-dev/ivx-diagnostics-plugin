@@ -33,10 +33,12 @@ What it holds to:
 
 ## Building and testing
 
-The commit of ivx-hmi in `MODULE.bazel` is what it is built with.
+The commit of ivx-hmi in `MODULE.bazel` is what it is built with; `bazel build //...` (9.1.0) here needs nothing beside it.
+What needs all processes runs inside a checkout of ivx-hmi:
 
     IVX_HMI=/a/checkout/that/cannot/push tools/rig test       # the general check and planted faults, with all processes
     IVX_HMI=... tools/rig test @diagnostics//core/...         # the thinking alone
+    IVX_HMI=... tools/rig run scripts/with-nina diagnostics   # with the real Nina
     IVX_HMI=... tools/rig generate                            # after a change of system/
 
 `tests/diagnostics_faults.cpp` plants the faults; `standin/standin.cc` has the lines that the stand-in reads.
