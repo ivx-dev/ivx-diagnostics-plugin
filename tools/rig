@@ -53,6 +53,7 @@ generate)
     cp "$tmp"/proto/system/diagnostic_source/diagnostic_source.* "$here/proto/system/diagnostic_source/"
     ;;
 test)
+    "$here/tools/check-manual"
     [ $# -gt 0 ] || set -- //tests/node-plugin:diagnostics_test //tests/node-plugin:diagnostics_faults_test @diagnostics//core/...
     run test --lockfile_mode=update --jobs="${JOBS:-3}" --test_output=errors "$@"
     ;;

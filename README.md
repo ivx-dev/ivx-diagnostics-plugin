@@ -15,7 +15,7 @@ Definition: IVX-VEH-002 5.11, work on s-a5ed9b30.
 | `codes/` | the form of the table of codes, a checker, and a made-up table for the stand-in |
 | `apps/*/impl/`, `qml/` | the process and the view. `apps/*/lib`, `apps/*/main`, `proto/`, `config/`, `standin/lib` are generated |
 | `nina/` | her tools and her prompt |
-| `proto/system/car_manual/` | the manual's messages, copied from ivx-manual-plugin at d321ac0 |
+| `proto/system/car_manual/` | the manual's messages, a copy of ivx-manual-plugin's. `tools/rig test` fetches those at its head and fails when they differ |
 
 What it holds to:
 

@@ -21,7 +21,7 @@ system_car_manual.CarManualFind.question   max_size:204
 system_car_manual.CarManualFind.other   max_size:204
 system_car_manual.CarManualFound.about   max_count:1
 system_car_manual.CarManualFound.passages   max_count:3
-system_car_manual.CarManualFound.look_also   max_size:100 max_count:12
+system_car_manual.CarManualFound.say   max_size:324
 system_car_manual.CarManualTitle.title   max_size:100
 system_car_manual.CarManualTitle.page   max_count:1
 system_car_manual.CarManualList.titles   max_count:48

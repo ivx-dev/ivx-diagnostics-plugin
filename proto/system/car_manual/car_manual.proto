@@ -67,7 +67,7 @@ message CarManualFound {
     CarManualReady ready = 1;
     repeated CarManualAbout about = 2;
     repeated CarManualPassage passages = 3;
-    repeated string look_also = 4;
+    string say = 4;
 }
 
 message CarManualContents {

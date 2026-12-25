@@ -1,0 +1,15 @@
+#!/bin/sh
+# The manual's messages have one home, ivx-manual-plugin. Those here are a copy: this fetches the ones at its head and fails
+# on any difference. tools/rig test runs it first. --take: takes them, for a new run of the tests.
+set -eu
+cd "$(dirname "$0")/../proto/system/car_manual"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git clone -q --depth 1 "${IVX_MANUAL_GIT:-https://github.com/ivx-dev/ivx-manual-plugin.git}" "$tmp/m"
+bad=0
+for f in car_manual.proto car_manual.options; do
+    [ "${1:-}" != --take ] || cp "$tmp/m/proto/system/car_manual/$f" "$f"
+    diff -u "$f" "$tmp/m/proto/system/car_manual/$f" || bad=1
+done
+[ $bad = 0 ] || { echo "the manual's messages are others now, at $(git -C "$tmp/m" rev-parse HEAD): tools/check-manual --take" >&2; exit 1; }
+echo "the manual's messages are those of its head, $(git -C "$tmp/m" rev-parse --short HEAD)"

@@ -1,6 +1,6 @@
 load("@ivx_hmi//bazel:node.bzl", "node_messages")
 
-# The car's manual (plugin 24), whom this plugin asks: these two files are ivx-manual-plugin's at d321ac0, not a byte changed.
+# The car's manual (plugin 24), whom this plugin asks: these two files are ivx-manual-plugin's, whose they are; tools/check-manual fails when they differ.
 node_messages(
     name = "car_manual",
     options = "car_manual.options",
