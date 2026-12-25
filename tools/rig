@@ -54,6 +54,7 @@ generate)
     ;;
 test)
     "$here/tools/check-manual"
+    (cd "$here" && python3 -I tests/words_test.py qml/*.qml core/Signals.cpp core/Picture.cpp apps/*/impl/*.cc codes/standin.json)
     [ $# -gt 0 ] || set -- //tests/node-plugin:diagnostics_test //tests/node-plugin:diagnostics_faults_test @diagnostics//core/...
     run test --lockfile_mode=update --jobs="${JOBS:-3}" --test_output=errors "$@"
     ;;

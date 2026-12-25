@@ -56,10 +56,10 @@ Content {
     Empty {
         objectName: "diagnostics.empty"
         visible: panel.page === "now" && text !== ""
-        text: panel.faults.cars.length ? "" : ({
-            "nothing wrong": qsTr("Every control unit has answered, and none has a fault."),
-            "not known": qsTr("Whether something is wrong is not known. Look at the warning lights on the dashboard.")
-        })[panel.faults.now.verdict] ?? ""
+        text: panel.faults.cars.length || !panel.faults.now.verdict ? "" : [
+            panel.faults.now.verdict === "nothing reported" ? qsTr("The car has reported no fault.") : qsTr("Whether something is wrong is not known."),
+            panel.faults.unheard ? qsTr("Not heard: %1.").arg(panel.faults.unheard) : "",
+            qsTr("A light, a noise or a smell that you notice counts all the same: look it up in the car's manual.")].filter(Boolean).join(" ")
     }
     List {
         objectName: "diagnostics.fault"
@@ -158,7 +158,7 @@ Content {
     Empty {
         objectName: "diagnostics.none"
         visible: panel.page === "past" && panel.past !== null && panel.past.episodes.length === 0
-        text: qsTr("No fault has been seen since %1.").arg(panel.past?.since || qsTr("this unit began to look"))
+        text: qsTr("Nothing has been recorded since %1.").arg(panel.past?.since || qsTr("this unit began to look"))
     }
     List {
         objectName: "diagnostics.past"

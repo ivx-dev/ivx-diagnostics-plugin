@@ -59,7 +59,7 @@ Picture picture(const Codes& codes, const Answer& car, const Answer& unit, const
         }
     }
     const bool now = out.more || std::any_of(out.faults.begin(), out.faults.end(), [](const auto& f) { return f.status != Status::Stored; });
-    out.verdict = now ? Picture::Verdict::SomethingWrong : car.heard == Heard::Yes ? Picture::Verdict::NothingWrong : Picture::Verdict::NotKnown;
+    out.verdict = now ? Picture::Verdict::SomethingWrong : car.heard == Heard::Yes ? Picture::Verdict::NothingReported : Picture::Verdict::NotKnown;
     for (auto f : unit.faults) {
         f.origin = Origin::Unit;  // no fault of the car, and no word of the car's table
         out.faults.push_back(std::move(f));
@@ -78,6 +78,22 @@ Picture picture(const Codes& codes, const Answer& car, const Answer& unit, const
     return out;
 }
 
+std::string say(const Picture& picture) {
+    const auto ofCar = [](const auto& f) { return f.origin != Origin::Unit; };
+    if (picture.more || std::any_of(picture.faults.begin(), picture.faults.end(), [&](const auto& f) { return ofCar(f) && f.status != Status::Stored; })) return "";
+    const bool remembers = std::any_of(picture.faults.begin(), picture.faults.end(), ofCar);
+    std::string out = picture.car == Heard::Yes ? remembers ? "The car has reported only faults to me that it remembers from before" : "The car has reported no fault to me"
+                      : picture.car == Heard::Partly ? "I cannot tell: not every control unit of the car has answered me yet" : "I cannot tell: I have not heard from the car's control units";
+    const bool signals = picture.signals == Heard::No, unit = picture.unit == Heard::No;
+    if (signals || unit) {
+        out += picture.car == Heard::Yes ? ", but I have not heard from " : picture.car == Heard::Partly ? ", and I have not heard from " : ", nor from ";
+        out += signals ? "the car's own signals" : "";
+        out += signals && unit ? " or " : "";
+        out += unit ? "this screen's own software" : "";
+    }
+    return out + ".";
+}
+
 const Entry* entryOf(const Codes& codes, Origin origin, std::string_view code) {
     if (origin == Origin::Unit) return nullptr;  // no word of the car's table
     const auto one = ofSignal(code);
@@ -88,7 +104,7 @@ void addLastHeard(Picture& picture, const History& history, const Codes& codes) 
     for (const auto& e : history.all()) {
         if (e.over || e.seen) continue;
         picture.faults.push_back({e.code, e.origin, e.by, Status::LastHeard, entryOf(codes, e.origin, e.code), e.came});
-        if (e.origin != Origin::Unit && picture.verdict == Picture::Verdict::NothingWrong) picture.verdict = Picture::Verdict::NotKnown;
+        if (e.origin != Origin::Unit && picture.verdict == Picture::Verdict::NothingReported) picture.verdict = Picture::Verdict::NotKnown;
     }
     sort(picture.faults);
 }

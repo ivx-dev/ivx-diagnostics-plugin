@@ -10,10 +10,10 @@ QtObject {
     readonly property var cars: all.filter(f => f.origin !== "this unit")
     readonly property var here: cars.filter(f => f.status !== "stored" && f.status !== "last heard")
     readonly property var lost: cars.filter(f => f.status === "last heard")
-    // One calm line, or the worst first. A car that could not be asked is never "all well".
+    // One calm line, or the worst first. A car that could not be asked is never told as a good one.
     readonly property string line: {
         if (!now.verdict) return ""
-        if (now.verdict === "nothing wrong") return qsTr("The car reports no fault")
+        if (now.verdict === "nothing reported") return qsTr("The car has reported no fault")
         if (now.verdict === "not known" && lost.length) return qsTr("Last heard: %1").arg(name(lost[0]))
         if (now.verdict === "not known") return now.car === "partly" ? qsTr("The car is still being asked") : qsTr("The car cannot be asked now")
         const others = here.length - 1 + (now.more ?? 0)
@@ -21,9 +21,11 @@ QtObject {
         return here.length && others > 0 ? qsTr("%1, and %2 more").arg(first).arg(others) : first
     }
 
+    readonly property string unheard: [now.signals === "not heard" ? qsTr("the car's own signals") : "", now.thisUnit === "not heard" ? qsTr("this screen's own software") : ""].filter(Boolean).join(", ")
+
     function name(f) { return f.title || (f.origin === "this unit" ? qsTr("Fault %1") : qsTr("Fault %1: not in this car's table")).arg(f.code) }
     function drive(f) {
-        return ({on: qsTr("You can drive on"), carefully: qsTr("Drive on carefully"), stop: qsTr("Stop where it is safe")})[f.drive]
+        return ({on: qsTr("The car asks for no stop"), carefully: qsTr("Drive on carefully"), stop: qsTr("Stop where it is safe")})[f.drive]
             ?? qsTr("Not known whether to drive on")
     }
     function how(f) {

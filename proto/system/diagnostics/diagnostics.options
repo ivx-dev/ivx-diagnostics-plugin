@@ -14,6 +14,8 @@ system_diagnostics.DiagnosticsFault.thing   max_size:32
 system_diagnostics.DiagnosticsFault.place   max_size:32
 system_diagnostics.DiagnosticsFault.since   max_size:20
 system_diagnostics.DiagnosticsState.fault   max_count:24
+system_diagnostics.DiagnosticsState.say   max_size:300
+system_diagnostics.DiagnosticsState.look_also   max_size:32
 system_diagnostics.DiagnosticsExplain.code   max_size:64
 system_diagnostics.DiagnosticsMeasure.name   max_size:32
 system_diagnostics.DiagnosticsMeasure.value   max_size:24

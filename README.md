@@ -19,7 +19,9 @@ Definition: IVX-VEH-002 5.11, work on s-a5ed9b30.
 
 What it holds to:
 
-- Not there, no link, still asking and "asked, and no fault" are four things. Only the last is told as good.
+- Not there, no link, still asking and "asked, and no fault" are four things, and none of them is told as good: an empty
+  list is "the car has reported no fault to me", with whoever was not heard (`say`), and where to look up what a person
+  notices (`look_also`). `tests/words_test.py` keeps every sentence of ours from reassuring anybody.
 - A source that falls silent ends nothing: its fault stays as "last heard", and the car is not called well.
 - A code that the table does not have is shown as the code and "not in this car's table". Whether to drive on is then
   not known, and never a yes.

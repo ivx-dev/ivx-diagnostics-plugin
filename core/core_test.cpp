@@ -61,18 +61,23 @@ void codes(const std::string& standin) {
 void pictures(const Codes& table) {
     auto p = picture(table, {}, {}, {});
     CHECK(p.verdict == V::NotKnown && p.faults.empty() && p.car == Heard::No && p.signals == Heard::No);
+    CHECK(say(p) == "I cannot tell: I have not heard from the car's control units, nor from the car's own signals or this screen's own software.");
     p = picture(table, {}, heard(), nothing());
     CHECK(p.verdict == V::NotKnown && p.unit == Heard::Yes);  // that our own unit is well says nothing of the car
     p = picture(table, {Heard::Partly, true, {}, 0}, {}, nothing());
     CHECK(p.verdict == V::NotKnown && p.car == Heard::Partly);
+    CHECK(say(p) == "I cannot tell: not every control unit of the car has answered me yet, and I have not heard from the car's own signals or this screen's own software.");
     p = picture(table, heard(), {}, nothing());
-    CHECK(p.verdict == V::NothingWrong);
+    CHECK(p.verdict == V::NothingReported);
     p = picture(table, heard({fault("X0202", "brakes", Status::Stored)}), {}, nothing());
-    CHECK(p.verdict == V::NothingWrong && p.faults.size() == 1);  // remembered only
+    CHECK(p.verdict == V::NothingReported && p.faults.size() == 1);  // remembered only
+    CHECK(say(p).rfind("The car has reported only faults to me that it remembers from before, but", 0) == 0);
     p = picture(table, {Heard::Yes, true, {}, 2}, {}, nothing());
     CHECK(p.verdict == V::SomethingWrong && p.more == 2);
+    CHECK(say(p).empty());  // there is something to tell
     p = picture(table, heard(), heard({fault("nina", "supervisor")}), nothing());
-    CHECK(p.verdict == V::NothingWrong && p.faults.size() == 1 && p.faults[0].origin == Origin::Unit && !p.faults[0].entry);
+    CHECK(p.verdict == V::NothingReported && p.faults.size() == 1 && p.faults[0].origin == Origin::Unit && !p.faults[0].entry);
+    CHECK(say(p) == "The car has reported no fault to me, but I have not heard from the car's own signals.");  // ours is no fault of the car
 
     auto read = nothing();
     read[at("Vehicle.Body.Lights.Brake.IsDefect")] = value(1);
@@ -84,6 +89,7 @@ void pictures(const Codes& table) {
     CHECK(p.faults[0].code == "Body.Lights.Brake.IsDefect" && p.faults[0].entry->place == "rear" && ofSignal(p.faults[0].code) == p.faults[0].entry);
     read[at("Vehicle.Body.Lights.Brake.IsDefect")] = value(0);
     CHECK(picture(table, {}, {}, read).verdict == V::NotKnown);
+    CHECK(say(picture(table, heard(), heard(), read)) == "The car has reported no fault to me.");
     read[at("Vehicle.Chassis.Axle.Row1.Wheel.Left.Brake.PadWear")] = value(90);
     read[at("Vehicle.Powertrain.CombustionEngine.EngineOil.Level")] = value(1);  // LOW
     p = picture(table, heard({fault("Z9999", "gearbox"), fault("X0303", "climate"), fault("X0101", "brakes", Status::Stored), fault("X0202", "brakes")}), heard({fault("a", "b")}), read);
@@ -178,7 +184,7 @@ void histories(const Codes& table) {
         CHECK(!h.all()[0].over && p.verdict == V::NotKnown && p.faults.size() == 1 && p.faults[0].status == Status::LastHeard);
         read[lamp] = value(0);
         p = step(h, heard(), read, 30);
-        CHECK(h.all()[0].over && h.all()[0].went == 30 && p.verdict == V::NothingWrong && p.faults.empty());
+        CHECK(h.all()[0].over && h.all()[0].went == 30 && p.verdict == V::NothingReported && p.faults.empty());
         for (int i = 0; i < 300; ++i) {
             read[lamp] = value(float(i % 2 == 0));
             step(h, {}, read, 1000 + i * 100);

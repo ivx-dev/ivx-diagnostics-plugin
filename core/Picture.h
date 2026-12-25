@@ -20,7 +20,7 @@ struct Picture {
     std::vector<Fault> faults;  // the most serious first
     uint32_t more = 0;
     Heard car = Heard::No, signals = Heard::No, unit = Heard::No;
-    enum class Verdict { NotKnown, NothingWrong, SomethingWrong } verdict = Verdict::NotKnown;
+    enum class Verdict { NotKnown, NothingReported, SomethingWrong } verdict = Verdict::NotKnown;
     std::optional<float> outside;
     std::function<bool(const Episode&)> gone;
 };
@@ -29,6 +29,10 @@ Picture picture(const Codes& codes, const Answer& car, const Answer& unit, const
 // Then the history looks at it (History::look), and what it holds to be there still, though its source has fallen silent, comes
 // back into the picture as Status::LastHeard. While there is such a one of the car, nothing is called well.
 void addLastHeard(Picture& picture, const History& history, const Codes& codes);
+
+// The one sentence of a car that has no fault to tell, with whom nobody heard; empty: there is one. It never says that nothing is
+// wrong: a person who sees a warning light asks too, and the car may not know of it.
+std::string say(const Picture& picture);
 
 const Entry* entryOf(const Codes& codes, Origin origin, std::string_view code);
 

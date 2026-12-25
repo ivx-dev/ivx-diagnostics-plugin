@@ -23,7 +23,7 @@ enum DiagnosticsHeard {
 enum DiagnosticsVerdict {
     DiagnosticsVerdict_DIAG_VERDICT_UNSET = 0;
     DiagnosticsVerdict_DIAG_NOT_KNOWN = 1;
-    DiagnosticsVerdict_DIAG_NOTHING_WRONG = 2;
+    DiagnosticsVerdict_DIAG_NOTHING_REPORTED = 2;
     DiagnosticsVerdict_DIAG_SOMETHING_WRONG = 3;
 }
 
@@ -85,6 +85,8 @@ message DiagnosticsState {
     DiagnosticsHeard this_unit = 6;
     repeated DiagnosticsFault fault = 7;
     uint32 more = 8;
+    string say = 9;
+    string look_also = 10;
 }
 
 message DiagnosticsNow {

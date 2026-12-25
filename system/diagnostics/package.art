@@ -25,7 +25,7 @@ enum DiagnosticsHeard {
 enum DiagnosticsVerdict {
     DIAG_VERDICT_UNSET = 0
     DIAG_NOT_KNOWN = 1          // the car's diagnostic service was not heard, or a fault's source fell silent: never "all is well"
-    DIAG_NOTHING_WRONG = 2      // it was heard in full, there is no fault, and none is left open
+    DIAG_NOTHING_REPORTED = 2   // it was heard in full, it reports no fault, and none is left open. Not that nothing is wrong
     DIAG_SOMETHING_WRONG = 3    // see fault
 }
 enum DiagnosticsStatus {
@@ -74,6 +74,9 @@ message DiagnosticsState {
     DiagnosticsHeard this_unit
     repeated DiagnosticsFault fault [max_count:24]      // the most serious first
     uint32 more                 // so many beyond these
+    // Of an empty list, to be said as it is: what the car has not reported, and who was not heard. Empty: there are faults to tell.
+    string say [max_size:300]
+    string look_also [max_size:32]      // beside say: where what a person sees, hears or smells is looked up
 }
 message DiagnosticsNow { }
 

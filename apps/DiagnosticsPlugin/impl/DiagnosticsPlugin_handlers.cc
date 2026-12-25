@@ -44,7 +44,7 @@ std::string words(int64_t time) {
 DiagnosticsHeard told(diag::Heard h) { return h == diag::Heard::Yes ? DIAG_HEARD : h == diag::Heard::Partly ? DIAG_PARTLY : DIAG_NOT_HEARD; }
 DiagnosticsVerdict told(diag::Picture::Verdict v) {
     using V = diag::Picture::Verdict;
-    return v == V::NothingWrong ? DIAG_NOTHING_WRONG : v == V::SomethingWrong ? DIAG_SOMETHING_WRONG : DIAG_NOT_KNOWN;
+    return v == V::NothingReported ? DIAG_NOTHING_REPORTED : v == V::SomethingWrong ? DIAG_SOMETHING_WRONG : DIAG_NOT_KNOWN;
 }
 DiagnosticsOrigin told(diag::Origin o) {
     return o == diag::Origin::Car ? DIAG_CAR : o == diag::Origin::Signal ? DIAG_SIGNAL : o == diag::Origin::Unit ? DIAG_THIS_UNIT : DIAG_ORIGIN_UNSET;
@@ -91,6 +91,8 @@ DiagnosticsState state(const DiagnosticsPluginState& s, bool standIn) {
     m.car_signals = told(p.signals);
     m.this_unit = told(p.unit);
     m.more = p.more;
+    put(m.say, diag::say(p));
+    put(m.look_also, *m.say ? "the car's manual" : "");
     for (const auto& f : p.faults)
         if (m.fault_count < std::size(m.fault)) fill(m.fault[m.fault_count++], f);
         else ++m.more;
@@ -138,6 +140,8 @@ void DiagnosticsPlugin::init(DiagnosticsPluginState& s) {
     s.now.stamp.revision = 1;
     s.now.verdict = DIAG_NOT_KNOWN;  // until the first look
     s.now.car = s.now.car_signals = s.now.this_unit = DIAG_NOT_HEARD;
+    put(s.now.say, diag::say(s.picture));
+    put(s.now.look_also, "the car's manual");
     pg_watch<DiagnosticsState>([this] { rt::post_info(*this, "listeners"); });
     const auto set = [](const char* name) { const char* value = std::getenv(name); return std::string(value ? value : ""); };
 

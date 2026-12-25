@@ -9,7 +9,7 @@ namespace rt = ::theia::runtime;
 namespace {
 
 QString word(DiagnosticsHeard h) { return h == DIAG_HEARD ? "heard" : h == DIAG_PARTLY ? "partly" : "not heard"; }
-QString word(DiagnosticsVerdict v) { return v == DIAG_NOTHING_WRONG ? "nothing wrong" : v == DIAG_SOMETHING_WRONG ? "something wrong" : "not known"; }
+QString word(DiagnosticsVerdict v) { return v == DIAG_NOTHING_REPORTED ? "nothing reported" : v == DIAG_SOMETHING_WRONG ? "something wrong" : "not known"; }
 QString word(DiagnosticsOrigin o) { return o == DIAG_CAR ? "car" : o == DIAG_SIGNAL ? "signal" : o == DIAG_THIS_UNIT ? "this unit" : ""; }
 QString word(DiagnosticsStatus s) { return s == DIAG_PRESENT ? "present" : s == DIAG_STORED ? "stored" : s == DIAG_PENDING ? "pending" : s == DIAG_LAST_HEARD ? "last heard" : ""; }
 QString word(DiagnosticsWeight w) { return w == DIAG_NOW ? "now" : w == DIAG_WHEN_PARKED ? "parked" : w == DIAG_NOTE ? "note" : ""; }

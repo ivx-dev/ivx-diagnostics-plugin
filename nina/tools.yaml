@@ -8,8 +8,9 @@ tools:
     request: DiagnosticsNow
     reply: DiagnosticsState
     description: >-
-      What the car itself says is wrong with it now: each fault with its code, a short title, how serious it is and
-      whether to drive on. verdict says whether the car could be asked at all.
+      What the car itself has reported as wrong with it now: each fault with its code, a short title, how serious it is
+      and whether to drive on; `say` when there is none to tell. A light, noise or smell that a person notices is looked up
+      in the car's manual first, and this report is said beside it.
     deadline_ms: 1000
   - name: diagnostics_explain
     request: DiagnosticsExplain
