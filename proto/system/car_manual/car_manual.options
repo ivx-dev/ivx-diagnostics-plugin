@@ -27,3 +27,5 @@ system_car_manual.CarManualTitle.page   max_count:1
 system_car_manual.CarManualList.titles   max_count:48
 system_car_manual.CarManualText.at   max_count:1
 system_car_manual.CarManualText.text   max_size:1004 max_count:3
+system_car_manual.CarManualPart.caption   max_size:164
+system_car_manual.CarManualPart.data   max_size:40000

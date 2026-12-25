@@ -36,6 +36,7 @@ message CarManualPlace {
     uint32 section = 1;
     string place = 2;
     repeated uint32 page = 3;
+    uint32 pictures = 4;
 }
 
 message CarManualPassage {
@@ -98,5 +99,20 @@ message CarManualText {
     repeated CarManualPlace at = 2;
     repeated string text = 3;
     bool more = 4;
+}
+
+message CarManualPicture {
+    uint32 section = 1;
+    uint32 number = 2;
+    uint32 from = 3;
+}
+
+message CarManualPart {
+    bool there = 1;
+    string caption = 2;
+    uint32 width = 3;
+    uint32 height = 4;
+    uint32 size = 5;
+    bytes data = 6;
 }
 

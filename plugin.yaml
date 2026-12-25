@@ -11,6 +11,6 @@ view:
   title: Car check
   library: libDiagnosticsView.so
   qml: Diagnostics.View
-  icon: car
+  icon: wrench
   order: 60
   presentations: [{id: full, kind: full}, {id: card, kind: card, compact: true}]
