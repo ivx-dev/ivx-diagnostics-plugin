@@ -8,6 +8,7 @@
 #
 # IVX_HMI: the checkout. It gets a copy of these private files, so it has to be one that cannot push:
 #   git clone https://github.com/ivx-dev/ivx-hmi X && git -C X remote set-url --push origin none
+# IVX_MANUAL: a checkout of ivx-manual-plugin, for //tests/node-plugin:diagnostics_manual_test. The test gets that plugin whole.
 # generate needs THEIA_ROOT and its `artheia` on PATH, as ivx-hmi's plugins/generate does.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -25,6 +26,12 @@ ln -s ../../common/system/ivx_plugin "$there/system/ivx_plugin"
 echo plugins/diagnostics >> "$hmi/.bazelignore"
 printf '\nbazel_dep(name = "diagnostics", version = "0.1.0")\nlocal_path_override(\n    module_name = "diagnostics",\n    path = "plugins/diagnostics",\n)\n' >> "$hmi/MODULE.bazel"
 cat "$here/tests/BUILD.rig" >> "$hmi/tests/node-plugin/BUILD.bazel"
+rm -f "$hmi/tests/node-plugin/own/diagnostics_manual.cpp"
+if [ -n "${IVX_MANUAL:-}" ]; then  # the question to the manual, with the manual's own plugin
+    "$IVX_MANUAL/scripts/in-hmi" "$hmi"
+    cat "$here/tests/BUILD.manual" >> "$hmi/tests/node-plugin/BUILD.bazel"
+    cp "$here/tests/manual.cpp" "$hmi/tests/node-plugin/own/diagnostics_manual.cpp"
+fi
 for f in "$here"/tests/diagnostics*.cpp; do [ ! -f "$f" ] || cp "$f" "$hmi/tests/node-plugin/own/"; done
 
 run() { (cd "$hmi" && systemd-run --user --scope -q -p MemoryMax=14G -p MemorySwapMax=0 nice scripts/bazel "$@"); }

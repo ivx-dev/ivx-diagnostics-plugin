@@ -38,11 +38,11 @@ std::vector<Signal> make() {
         {"Vehicle.Body.Lights.Fog.Rear.IsDefect", "rear fog light", "rear", Seen, Weight::Note, Drive::On},
     };
     for (const auto& l : Lamps)
-        is(l.path, {std::string("The ") + l.name + " is defective", l.words, "Have the lamp replaced.", "lamp", l.place, l.weight, l.drive});
+        is(l.path, {std::string("The ") + l.name + " is defective", l.words, "Have the lamp replaced.", "lamp", l.place, l.weight, l.drive, "changing a bulb headlights rear lights workshop"});
 
-    struct Help { std::string_view path; const char *name, *words; Weight weight; Drive drive; };
+    struct Help { std::string_view path; const char *name, *words; Weight weight; Drive drive; const char* manual = ""; };
     static constexpr Help Helps[] = {
-        {"Vehicle.ADAS.ABS.IsError", "anti-lock braking (ABS)", "The brakes work, but the wheels may lock when you brake hard.", Weight::Now, Drive::Carefully},
+        {"Vehicle.ADAS.ABS.IsError", "anti-lock braking (ABS)", "The brakes work, but the wheels may lock when you brake hard.", Weight::Now, Drive::Carefully, "ABS light"},
         {"Vehicle.ADAS.EBD.IsError", "brake force distribution (EBD)", "The brakes work, but the rear may break away when you brake hard.", Weight::Now, Drive::Carefully},
         {"Vehicle.ADAS.EBA.IsError", "emergency brake assist (EBA)", "The brakes work, but the car does not add force in an emergency.", Weight::Parked, Drive::Carefully},
         {"Vehicle.ADAS.ESC.IsError", "stability control (ESC)", "The car no longer helps when it begins to skid.", Weight::Now, Drive::Carefully},
@@ -59,7 +59,7 @@ std::vector<Signal> make() {
     };
     for (const auto& h : Helps)
         is(h.path, {std::string("Not working: ") + h.name, h.words ? h.words : "The car does not warn you of what stands there.",
-                    "Have it looked at in a workshop.", "assistance", "", h.weight, h.drive});
+                    "Have it looked at in a workshop.", "assistance", "", h.weight, h.drive, h.manual});
 
     struct Wheel { std::string_view pads, low; const char* place; };
     static constexpr Wheel Wheels[] = {
@@ -73,9 +73,9 @@ std::vector<Signal> make() {
     for (const auto& w : Wheels) {
         const std::string place = w.place;
         add(w.pads, Kind::Whole, 100, worn("PadWear"), {"Brake pad worn, " + place, "The car measures that this pad is worn down to its limit.",
-                                             "Have the brake pads replaced soon.", "brake", place, Weight::Parked, Drive::Carefully});
+                                             "Have the brake pads replaced soon.", "brake", place, Weight::Parked, Drive::Carefully, "brake pads worn"});
         is(w.low, {"Brake fluid low, " + place, "With too little fluid the brakes can fail.", "Stop where it is safe and have the brakes looked at before you drive on.",
-                   "brake", place, Weight::Now, Drive::Stop});
+                   "brake", place, Weight::Now, Drive::Stop, "brake light red circle exclamation mark brake fluid missing"});
     }
     add("Vehicle.Powertrain.Transmission.ClutchWear", Kind::Whole, 100, worn("ClutchWear"),
         {"The clutch is worn", "The car measures that the clutch is worn down to its limit.", "Have the clutch looked at soon.", "clutch", "", Weight::Parked, Drive::Carefully});
@@ -84,8 +84,8 @@ std::vector<Signal> make() {
 
     const auto low = [](float place, const Codes&) { return place == 0 || place == 1; };
     const std::vector<std::string_view> levels{"CRITICALLY_LOW", "LOW", "NORMAL", "HIGH", "CRITICALLY_HIGH"};
-    add("Vehicle.Powertrain.CombustionEngine.EngineOil.Level", Kind::Word, 4, low, {"Engine oil low", "With too little oil the engine is damaged.", "Stop where it is safe, switch the engine off and check the oil.", "engine", "", Weight::Now, Drive::Stop}, levels);
-    add("Vehicle.Powertrain.CombustionEngine.EngineCoolant.Level", Kind::Word, 4, low, {"Engine coolant low", "The engine can overheat.", "Stop where it is safe and let the engine cool down before anybody opens the cap.", "engine", "", Weight::Now, Drive::Stop}, levels);
+    add("Vehicle.Powertrain.CombustionEngine.EngineOil.Level", Kind::Word, 4, low, {"Engine oil low", "With too little oil the engine is damaged.", "Stop where it is safe, switch the engine off and check the oil.", "engine", "", Weight::Now, Drive::Stop, "oil pressure light red oil can"}, levels);
+    add("Vehicle.Powertrain.CombustionEngine.EngineCoolant.Level", Kind::Word, 4, low, {"Engine coolant low", "The engine can overheat.", "Stop where it is safe and let the engine cool down before anybody opens the cap.", "engine", "", Weight::Now, Drive::Stop, "coolant temperature light red thermometer"}, levels);
     add("Vehicle.Powertrain.ElectricMotor.EngineCoolant.Level", Kind::Word, 4, low, {"Motor coolant low", "The electric motor can overheat, and the car then gives less power.", "Drive gently and have it looked at soon.", "motor", "", Weight::Parked, Drive::Carefully}, levels);
     return all;
 }

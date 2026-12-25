@@ -1,0 +1,11 @@
+load("@ivx_hmi//bazel:node.bzl", "node_messages")
+
+# The car's manual (plugin 24), whom this plugin asks: these two files are ivx-manual-plugin's at d321ac0, not a byte changed.
+node_messages(
+    name = "car_manual",
+    options = "car_manual.options",
+    package = "car_manual",
+    proto = "car_manual.proto",
+    imports = ["@ivx_hmi//plugins/common:proto/system/ivx_plugin/ivx_plugin.proto"],
+    deps = ["@ivx_hmi//plugins/common:messages"],
+)

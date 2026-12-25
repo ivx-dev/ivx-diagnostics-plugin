@@ -211,6 +211,24 @@ DiagnosticsExplanation DiagnosticsPlugin::handle_call(const DiagnosticsExplain& 
     return m;
 }
 
+DiagnosticsManualPassage DiagnosticsPlugin::handle_call(const DiagnosticsManual& ask, DiagnosticsPluginState& s) {
+    DiagnosticsManualPassage m{};
+    const std::string_view code = ask.code;
+    const auto& now = s.picture.faults;
+    const auto f = std::find_if(now.begin(), now.end(), [&](const auto& one) { return one.code == code; });
+    const auto entry = f != now.end() ? f->entry : diag::entryOf(s.codes, diag::Origin::Unknown, code);
+    if (!entry) return m.says = DIAG_MANUAL_NO_WORDS, m;
+    const auto is = manual(entry->manual.empty() ? entry->title : entry->manual);
+    using Says = Passage::Says;
+    m.says = is.says == Says::Something ? DIAG_MANUAL_SAYS : is.says == Says::NotInIt ? DIAG_MANUAL_NOT_IN_IT : is.says == Says::None ? DIAG_MANUAL_NONE
+             : is.says == Says::Unreadable ? DIAG_MANUAL_UNREADABLE : DIAG_MANUAL_NO_ANSWER;
+    m.made_up = is.madeUp;
+    put(m.place, is.place);
+    put(m.text, is.text);
+    if (is.page) m.page[m.page_count++] = *is.page;
+    return m;
+}
+
 DiagnosticsPast DiagnosticsPlugin::handle_call(const DiagnosticsHistory& ask, DiagnosticsPluginState& s) {
     DiagnosticsPast m{};
     m.reason = PLUGIN_OK;

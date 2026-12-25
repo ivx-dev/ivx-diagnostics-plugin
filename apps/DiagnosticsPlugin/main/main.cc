@@ -187,6 +187,8 @@ int main(int argc, char** argv) {
             diagnostics_plugin_cfg, diagnostics_plugin);
         config_mux.register_call<DiagnosticsHistory, DiagnosticsPast>(
             diagnostics_plugin_cfg, diagnostics_plugin);
+        config_mux.register_call<DiagnosticsManual, DiagnosticsManualPassage>(
+            diagnostics_plugin_cfg, diagnostics_plugin);
         // ---- process groups (pg): MANUAL pub/sub control (OTP pg shape) ----
         // The node OWNS its membership: pg_join<T>() to CONSUME a group,
         // pg_watch<T>()/broadcast_*() to PRODUCE, pg_leave<T>() to stop — from its

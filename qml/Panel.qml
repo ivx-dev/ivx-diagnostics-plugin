@@ -9,6 +9,7 @@ Content {
     property string chosen
     property var told: null             // the explanation of `chosen`; null: not here yet
     property var past: null
+    property var manual: null           // what the manual says of `chosen`; null: not asked
     property string refusal
     line: faults.line
     onPageChanged: contentY = 0
@@ -23,6 +24,7 @@ Content {
     function explain(code) {
         chosen = code
         told = null
+        manual = null
         page = "one"
         ask("explain", code, answer => { if (chosen === code) told = answer })
     }
@@ -98,7 +100,9 @@ Content {
     Note {
         objectName: "diagnostics.drive"
         visible: panel.page === "one" && panel.told !== null
-        text: panel.told ? [panel.told.present ? panel.faults.drive(panel.told.fault) : panel.told.fault.status === "last heard" ? qsTr("Not known whether it is still there") : qsTr("Not there now"), panel.told.fault.code, panel.told.fault.by].filter(Boolean).join(" · ") : ""
+        text: panel.told ? [panel.told.present ? panel.faults.drive(panel.told.fault) : panel.told.fault.status === "last heard" ? qsTr("Not known whether it is still there") : qsTr("Not there now"),
+                             panel.told.fault.code.includes(".") ? "" : panel.told.fault.code, panel.told.fault.by]  // a signal's path says nothing to a person
+                           .filter(Boolean).join(" · ") : ""
     }
     Text {
         objectName: "diagnostics.words"
@@ -119,6 +123,35 @@ Content {
         objectName: "diagnostics.times"
         visible: panel.page === "one" && text !== ""
         text: panel.told ? [panel.told.fault.since ? qsTr("Seen since %1").arg(panel.told.fault.since) : "", panel.told.times > 1 ? qsTr("%1 times so far").arg(panel.told.times) : ""].filter(Boolean).join(" · ") : ""
+    }
+
+    Button {
+        objectName: "diagnostics.manual"
+        visible: panel.page === "one" && panel.told !== null && panel.told.explained && panel.manual === null
+        ghost: true
+        text: qsTr("What the manual says")
+        onPressed: {
+            const code = panel.chosen
+            panel.ask("manual", code, answer => { if (panel.chosen === code) panel.manual = answer })
+        }
+    }
+    Heading {
+        objectName: "diagnostics.manualPlace"
+        visible: panel.page === "one" && text !== ""
+        text: panel.manual?.place ?? ""
+    }
+    Text {
+        objectName: "diagnostics.manualText"
+        visible: panel.page === "one" && text !== ""
+        text: panel.manual?.text ?? ""
+    }
+    Note {
+        objectName: "diagnostics.manualNote"
+        visible: panel.page === "one" && text !== ""
+        text: !panel.manual ? "" : panel.manual.says === "something"
+            ? [panel.manual.madeUp ? qsTr("The manual of a made-up car") : qsTr("The car's manual"), panel.manual.page ? qsTr("page %1").arg(panel.manual.page) : ""].filter(Boolean).join(", ")
+            : ({"not in it": qsTr("The manual has nothing that fits this fault"), none: qsTr("This car's manual is not here"),
+                unreadable: qsTr("The manual here cannot be read")})[panel.manual.says] ?? qsTr("The manual did not answer")
     }
 
     // ---- Before.

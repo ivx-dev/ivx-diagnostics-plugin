@@ -48,6 +48,8 @@ using DiagnosticsExplain = system_diagnostics_DiagnosticsExplain;
 using DiagnosticsExplanation = system_diagnostics_DiagnosticsExplanation;
 using DiagnosticsHistory = system_diagnostics_DiagnosticsHistory;
 using DiagnosticsPast = system_diagnostics_DiagnosticsPast;
+using DiagnosticsManual = system_diagnostics_DiagnosticsManual;
+using DiagnosticsManualPassage = system_diagnostics_DiagnosticsManualPassage;
 
 
 
@@ -184,6 +186,9 @@ public:
                                             DiagnosticsPluginState& s);
 
     DiagnosticsPast handle_call(const DiagnosticsHistory& req,
+                                            DiagnosticsPluginState& s);
+
+    DiagnosticsManualPassage handle_call(const DiagnosticsManual& req,
                                             DiagnosticsPluginState& s);
 
 

@@ -53,8 +53,20 @@ std::optional<QVariantMap> DiagnosticsInView::act(Ref& plugin, const ivx::ViewCa
         QVariantList came;
         for (size_t i = 0; i < is.when_it_came_count; ++i)
             came.append(QVariantMap{{"name", QString::fromUtf8(is.when_it_came[i].name)}, {"value", QString::fromUtf8(is.when_it_came[i].value)}, {"unit", QString::fromUtf8(is.when_it_came[i].unit)}});
-        return QVariantMap{{"done", is.reason == system_ivx_plugin::PLUGIN_OK}, {"present", is.present}, {"fault", system_diagnostics::map(is.fault)},
+        return QVariantMap{{"done", is.reason == system_ivx_plugin::PLUGIN_OK}, {"present", is.present}, {"explained", is.explained}, {"fault", system_diagnostics::map(is.fault)},
                            {"words", QString::fromUtf8(is.words)}, {"advice", QString::fromUtf8(is.advice)}, {"came", came}, {"times", is.times}};
+    }
+    if (call.operation == QLatin1String("manual")) {
+        DiagnosticsManual m{};
+        if (!code(m, call)) return QVariantMap{{"done", false}};
+        const auto r = rt::call<DiagnosticsManualPassage>(plugin, m, 0, 1500);
+        if (r.tag != rt::CallTag::Reply) return std::nullopt;
+        const auto& is = r.reply;
+        const auto says = is.says == DIAG_MANUAL_SAYS ? "something" : is.says == DIAG_MANUAL_NOT_IN_IT ? "not in it" : is.says == DIAG_MANUAL_NONE ? "none"
+                          : is.says == DIAG_MANUAL_UNREADABLE ? "unreadable" : is.says == DIAG_MANUAL_NO_WORDS ? "no words" : "no answer";
+        QVariantMap out{{"done", true}, {"says", says}, {"madeUp", is.made_up}, {"place", QString::fromUtf8(is.place)}, {"text", QString::fromUtf8(is.text)}};
+        if (is.page_count) out["page"] = is.page[0];
+        return out;
     }
     if (call.operation == QLatin1String("history")) {
         DiagnosticsHistory m{};

@@ -52,6 +52,16 @@ enum DiagnosticsDrive {
     DiagnosticsDrive_DIAG_STOP_SAFELY = 4;
 }
 
+enum DiagnosticsManualSays {
+    DiagnosticsManualSays_DIAG_MANUAL_UNSET = 0;
+    DiagnosticsManualSays_DIAG_MANUAL_SAYS = 1;
+    DiagnosticsManualSays_DIAG_MANUAL_NOT_IN_IT = 2;
+    DiagnosticsManualSays_DIAG_MANUAL_NONE = 3;
+    DiagnosticsManualSays_DIAG_MANUAL_UNREADABLE = 4;
+    DiagnosticsManualSays_DIAG_MANUAL_NO_ANSWER = 5;
+    DiagnosticsManualSays_DIAG_MANUAL_NO_WORDS = 6;
+}
+
 message DiagnosticsFault {
     string code = 1;
     DiagnosticsOrigin origin = 2;
@@ -122,5 +132,17 @@ message DiagnosticsPast {
     repeated DiagnosticsEpisode episode = 2;
     uint32 more = 3;
     string kept_since = 4;
+}
+
+message DiagnosticsManual {
+    string code = 1;
+}
+
+message DiagnosticsManualPassage {
+    DiagnosticsManualSays says = 1;
+    bool made_up = 2;
+    string place = 3;
+    repeated uint32 page = 4;
+    string text = 5;
 }
 

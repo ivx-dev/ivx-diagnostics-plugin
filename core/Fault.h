@@ -22,6 +22,7 @@ struct Entry {
     std::string title, words, advice, thing, place;
     Weight weight = Weight::Unknown;
     Drive drive = Drive::Unknown;
+    std::string manual;     // what to look for in the car's manual, in a manual's words; empty: the title
 };
 
 struct Fault {

@@ -109,10 +109,31 @@ message DiagnosticsPast {
     string kept_since [max_size:20]         // the history knows nothing older; empty: not known
 }
 
+// What the car's own manual has about a fault, asked of the manual's plugin (24) at this moment. For the screen: Nina has the
+// manual's own tool. Only what fits well: a weak passage is told as none.
+message DiagnosticsManual { string code [max_size:64] }
+enum DiagnosticsManualSays {
+    DIAG_MANUAL_UNSET = 0
+    DIAG_MANUAL_SAYS = 1        // see text
+    DIAG_MANUAL_NOT_IN_IT = 2   // it was looked up, and nothing in it fits well
+    DIAG_MANUAL_NONE = 3        // no manual here is known to be this car's
+    DIAG_MANUAL_UNREADABLE = 4
+    DIAG_MANUAL_NO_ANSWER = 5   // the manual's plugin is not here, or did not answer
+    DIAG_MANUAL_NO_WORDS = 6    // nobody knows what the code means, so there is nothing to look up
+}
+message DiagnosticsManualPassage {
+    DiagnosticsManualSays says
+    bool made_up                // the manual is of a car that does not exist
+    string place [max_size:164] // "Warning lights and messages > ABS light, yellow"
+    repeated uint32 page [max_count:1]      // none: it has no pages
+    string text [max_size:1004] // as it is written there
+}
+
 interface clientServer DiagnosticsControl {
     operation Now(in request: DiagnosticsNow) returns DiagnosticsState                  // reads
     operation Explain(in request: DiagnosticsExplain) returns DiagnosticsExplanation    // reads
     operation History(in request: DiagnosticsHistory) returns DiagnosticsPast           // reads
+    operation Manual(in request: DiagnosticsManual) returns DiagnosticsManualPassage     // reads
 }
 interface senderReceiver DiagnosticsEvents { data DiagnosticsState diagnostics_state }
 

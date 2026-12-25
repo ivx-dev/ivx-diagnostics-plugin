@@ -24,6 +24,12 @@ function(messages name root message)
 endfunction()
 messages(diagnostic_source_pb ${CMAKE_CURRENT_SOURCE_DIR}/proto system/diagnostic_source/diagnostic_source)
 messages(services_sm_pb ${IVX_HMI}/vehicle/proto system/services/sm/sm)
+# The manual's imports the plugins' common messages.
+get_target_property(common ivx_plugin_pb IVX_PROTO_ROOT)
+theia_nanopb(${CMAKE_CURRENT_SOURCE_DIR}/proto system/car_manual/car_manual ${CMAKE_CURRENT_BINARY_DIR} ${common})
+add_library(car_manual_pb STATIC system/car_manual/car_manual.pb.c)
+target_include_directories(car_manual_pb PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(car_manual_pb PUBLIC ivx_plugin_pb theia::view_node)
 
 # What this image says to it, NAME=VALUE each, a list: where its Databroker is and with which token (ivx-hmi vehicle/README.md),
 # whether that is a vehicle's, and which car's table of codes there is.
@@ -34,7 +40,7 @@ endif()
 ivx_plugin(diagnostics PACKAGE diagnostics NODE Diagnostics QML Diagnostics.View IMPORTS ivx_plugin
            SOURCES core/Codes.cpp core/History.cpp core/Picture.cpp core/Signals.cpp INCLUDES core ${NLOHMANN_JSON_INCLUDE}
            ENV ${IVX_DIAGNOSTICS_ENV})
-target_link_libraries(diagnostics PRIVATE vehicle_link diagnostic_source_pb services_sm_pb)
+target_link_libraries(diagnostics PRIVATE vehicle_link diagnostic_source_pb services_sm_pb car_manual_pb)
 
 # For the emulator's image, never for a car's.
 option(IVX_DIAGNOSTICS_STANDIN "Build and install the diagnostic service's stand-in and its made-up table" OFF)

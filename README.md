@@ -15,6 +15,7 @@ Definition: IVX-VEH-002 5.11, work on s-a5ed9b30.
 | `codes/` | the form of the table of codes, a checker, and a made-up table for the stand-in |
 | `apps/*/impl/`, `qml/` | the process and the view. `apps/*/lib`, `apps/*/main`, `proto/`, `config/`, `standin/lib` are generated |
 | `nina/` | her tools and her prompt |
+| `proto/system/car_manual/` | the manual's messages, copied from ivx-manual-plugin at d321ac0 |
 
 What it holds to:
 
@@ -22,6 +23,8 @@ What it holds to:
 - A source that falls silent ends nothing: its fault stays as "last heard", and the car is not called well.
 - A code that the table does not have is shown as the code and "not in this car's table". Whether to drive on is then
   not known, and never a yes.
+- What the manual says is asked of the car's manual (plugin 24) when a person wants it, and shown as it is written there, with its
+  page. A passage that fits only weakly is told as none; no manual, one that cannot be read, and no answer are three things.
 - What our own unit has is kept apart and never called the car's.
 - What a stand-in or a simulated vehicle says is said to be made up.
 
@@ -38,6 +41,7 @@ What needs all processes runs inside a checkout of ivx-hmi:
 
     IVX_HMI=/a/checkout/that/cannot/push tools/rig test       # the general check and planted faults, with all processes
     IVX_HMI=... tools/rig test @diagnostics//core/...         # the thinking alone
+    IVX_HMI=... IVX_MANUAL=/a/checkout/of/ivx-manual-plugin tools/rig test //tests/node-plugin:diagnostics_manual_test
     IVX_HMI=... tools/rig run scripts/with-nina diagnostics   # with the real Nina
     IVX_HMI=... tools/rig generate                            # after a change of system/
 

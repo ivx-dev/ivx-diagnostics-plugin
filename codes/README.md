@@ -17,6 +17,7 @@ What a car's fault codes mean is data, one file for each car, and the owner's to
 | `words`, `advice` | what it means, up to 399 bytes; what to do, up to 239 |
 | `weight` | `now`: tell at once; `parked`: tell when the car stands; `note`: worth knowing. Left out: not known |
 | `drive` | `on`, `carefully`, or `stop`: do not drive on. Left out: not known, and it is said so, never taken for a yes |
+| `manual` | what to look for in the car's manual, in a manual's words: a warning light by its name and look ("ABS light, yellow"). Up to 199 bytes. Left out: the title |
 | `thing`, `place` | the thing of the car, by the ontology's word, and where. Left out: none |
 
     bazel run //core:check-codes -- /path/to/table.json     # every line that would not be taken

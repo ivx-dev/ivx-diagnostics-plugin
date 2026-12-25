@@ -30,3 +30,7 @@ system_diagnostics.DiagnosticsEpisode.car_was   max_size:16
 system_diagnostics.DiagnosticsEpisode.outside_celsius   max_count:1
 system_diagnostics.DiagnosticsPast.episode   max_count:16
 system_diagnostics.DiagnosticsPast.kept_since   max_size:20
+system_diagnostics.DiagnosticsManual.code   max_size:64
+system_diagnostics.DiagnosticsManualPassage.place   max_size:164
+system_diagnostics.DiagnosticsManualPassage.page   max_count:1
+system_diagnostics.DiagnosticsManualPassage.text   max_size:1004

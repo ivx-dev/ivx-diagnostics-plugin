@@ -13,7 +13,7 @@
       "title": "The left front wheel's speed sensor gives no signal",
       "words": "The car cannot tell how fast this wheel turns, so ABS and stability control help less. This code is made up, for the stand-in car.",
       "advice": "Drive on carefully and have it looked at soon.",
-      "weight": "parked", "drive": "carefully", "thing": "wheel", "place": "front left"
+      "weight": "parked", "drive": "carefully", "thing": "wheel", "place": "front left", "manual": "ABS light yellow"
     },
     "X0303": {
       "title": "The cabin air filter is full",

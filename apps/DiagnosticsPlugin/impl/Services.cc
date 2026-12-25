@@ -2,12 +2,15 @@
 
 #include "NodeRef.hh"
 #include "system/diagnostic_source/diagnostic_source.pb.h"
+#include "system/car_manual/car_manual.pb.h"
 #include "system/services/sm/sm.pb.h"
 
 THEIA_DECLARE_REMOTE_CODEC(system_diagnostic_source_SourceFaultsGet)
 THEIA_DECLARE_REMOTE_CODEC(system_diagnostic_source_SourceFaults)
 THEIA_DECLARE_REMOTE_CODEC(system_diagnostic_source_SourceDetailGet)
 THEIA_DECLARE_REMOTE_CODEC(system_diagnostic_source_SourceDetail)
+THEIA_DECLARE_REMOTE_CODEC(system_car_manual_CarManualFind)
+THEIA_DECLARE_REMOTE_CODEC(system_car_manual_CarManualFound)
 THEIA_DECLARE_REMOTE_CODEC(system_services_sm_SmEmpty)
 THEIA_DECLARE_REMOTE_CODEC(system_services_sm_SmStateMsg)
 
@@ -17,6 +20,7 @@ namespace {
 namespace rt = ::theia::runtime;
 
 struct Source { static constexpr const char* kNodeName = "diagnostic_source"; };
+struct Manual { static constexpr const char* kNodeName = "car_manual_plugin"; };
 struct StateManagement { static constexpr const char* kNodeName = "sm_daemon"; };
 constexpr uint32_t SourceType = 0xd0495203;  // ivx manifests/addresses.yaml
 
@@ -66,6 +70,39 @@ std::vector<Measure> detail(const std::string& code, const std::string& unit) {
     if (const auto is = ask<system_diagnostic_source_SourceDetail, 0>(get, 400); is && is->found)
         for (size_t i = 0; i < is->value_count; ++i) out.push_back({is->value[i].name, is->value[i].value, is->value[i].unit});
     return out;
+}
+
+Passage manual(const std::string& question) {
+    Passage out;
+    rt::RemoteRef<Manual, 0xd0495301u, 24u> plugin;  // ivx manifests/addresses.yaml
+    system_car_manual_CarManualFind find{};
+    if (question.size() >= sizeof find.question || !plugin.connect(200)) return out;
+    question.copy(find.question, sizeof find.question - 1);
+    find.aside = true;  // our question, not the person's: the manual's own page does not show it
+    const auto r = rt::call<system_car_manual_CarManualFound>(plugin, find, 0, 600);
+    if (r.tag != rt::CallTag::Reply) return out;
+    const auto& is = r.reply;
+    out.madeUp = is.about_count && is.about[0].made_up;
+    switch (is.ready) {
+    case system_car_manual_CarManualReady_CarManualReady_CAR_MANUAL_READY:
+    case system_car_manual_CarManualReady_CarManualReady_CAR_MANUAL_NOT_IN_IT:
+        out.says = Passage::Says::NotInIt;
+        for (size_t i = 0; i < is.passages_count; ++i) {  // the best first
+            const auto& p = is.passages[i];
+            if (p.fit != system_car_manual_CarManualFit_CarManualFit_CAR_MANUAL_STRONG) continue;
+            out.says = Passage::Says::Something;
+            out.place = p.at.place;
+            out.text = p.text;
+            if (p.at.page_count) out.page = p.at.page[0];
+            break;
+        }
+        return out;
+    case system_car_manual_CarManualReady_CarManualReady_CAR_MANUAL_UNREADABLE: return out.says = Passage::Says::Unreadable, out;
+    case system_car_manual_CarManualReady_CarManualReady_CAR_MANUAL_NONE:
+    case system_car_manual_CarManualReady_CarManualReady_CAR_MANUAL_NO_CAR:
+    case system_car_manual_CarManualReady_CarManualReady_CAR_MANUAL_TWO: return out.says = Passage::Says::None, out;
+    default: return out;  // an answer that nobody knows how to read is none
+    }
 }
 
 std::optional<std::string> carState() {

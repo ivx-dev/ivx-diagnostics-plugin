@@ -1,0 +1,29 @@
+
+# With the car's manual, plugin 24, beside it.
+_WITH_MANUAL = [
+    ":diagnostics_manual_check",
+    "@pero_theia//platform/supervisor/main:supervisor",
+    "//audiod:ivx-audiod-fixture",
+    ":core_host",
+    "@diagnostics//:diagnostics.tar",
+    "@diagnostics//apps/DiagnosticsPlugin/main:diagnostics",
+    "@diagnostics//:config/diagnostics.json",
+    "@car_manual//:car-manual.tar",
+    "@car_manual//apps/CarManualPlugin/main:car_manual",
+    "@car_manual//:config/car_manual.json",
+    "//vehicle/link:vehicle-simulator",
+    "//vehicle/link:databroker_program",
+    "//vehicle/link:testdata/key.pub",
+    "@diagnostics//standin:diagnostic-source-standin",
+    "@diagnostics//codes:standin.json",
+]
+
+sh_test(
+    name = "diagnostics_manual_test",
+    size = "medium",
+    testonly = True,
+    srcs = ["//tests/plugin:run.sh"],
+    args = ["$(rootpath %s)" % p for p in _WITH_MANUAL],
+    data = _WITH_MANUAL + ["//vehicle/link:testdata", "@noble_pipewire//:ROOT", "@noble_pipewire//:runtime"],
+    tags = ["block-network", "resources:tipc:1"],
+)

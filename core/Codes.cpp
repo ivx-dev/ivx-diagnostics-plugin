@@ -13,6 +13,7 @@ struct Field { const char* name; std::string Entry::*to; size_t most; bool must;
 constexpr Field Fields[] = {  // no longer than the model's messages carry (system/diagnostics/package.art)
     {"title", &Entry::title, 79, true},   {"words", &Entry::words, 399, false}, {"advice", &Entry::advice, 239, false},
     {"thing", &Entry::thing, 31, false}, {"place", &Entry::place, 31, false},
+    {"manual", &Entry::manual, 199, false},
 };
 
 template <class E, size_t N> bool word(const json& is, const char* const (&names)[N], E* to) {
