@@ -1,0 +1,5 @@
+# The emulator's car has no control units: these lines are its faults, read again at each question, once a second.
+#   fault X0202 brakes present              or stored, or pending. X0101, X0202, X0303 and X0404 are in the made-up table
+#   frame X0202 brakes speed 43 km/h        what the unit kept of the moment when it came
+#   starting | nolink                       it has not asked all units yet; it reaches none
+# No line: every unit was asked, and there is no fault.

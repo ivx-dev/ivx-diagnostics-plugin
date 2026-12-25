@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
+#include <set>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #x); std::exit(1); } } while (false)
 using namespace diag;
@@ -192,10 +193,22 @@ void histories(const Codes& table) {
     std::puts("PASS the history: silence ends nothing, a crash loses nothing, a broken file is put aside, and it does not grow for ever");
 }
 
+// The token that an image makes for it reads these signals, no more and no fewer.
+void scope(const std::string& file) {
+    std::set<std::string> may, want;
+    std::ifstream in(file);
+    for (std::string line; std::getline(in, line);)
+        if (!line.empty() && line[0] != '#' && line != "group:theia") may.insert(line);
+    for (const auto& row : rows()) want.insert("read:" + std::string(row.path));
+    CHECK(!may.empty() && may == want);
+    std::puts("PASS its token reads what it reads, and nothing else");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
-    CHECK(argc == 2);
+    CHECK(argc == 3);
+    scope(argv[2]);
     codes(argv[1]);
     std::vector<std::string> wrong;
     const auto table = Codes::read(content(argv[1]), &wrong);

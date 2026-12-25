@@ -43,4 +43,9 @@ What needs all processes runs inside a checkout of ivx-hmi:
 
 `tests/diagnostics_faults.cpp` plants the faults; `standin/standin.cc` has the lines that the stand-in reads.
 
+`yocto/` is a layer for an image with this plugin (packages `ivx-plugin-diagnostics` and, for the emulator,
+`ivx-diagnostics-stand-in`). It is here because this repository is private; the image's own layers know nothing of it.
+In the emulator the car's signals are set as any other (`Vehicle.Body.Lights.Brake.IsDefect`), and the made-up control units
+say what stands in `/etc/ivx/diagnostics-standin`.
+
 Not there yet: a real diagnostic service, a real car's table, telling a new fault aloud by itself, and a run in an image.

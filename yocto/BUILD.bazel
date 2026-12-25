@@ -1,0 +1,5 @@
+filegroup(
+    name = "scope",
+    srcs = ["recipes-ivx/ivx-plugin-diagnostics/files/ivx-diagnostics.scope"],
+    visibility = ["//visibility:public"],
+)
