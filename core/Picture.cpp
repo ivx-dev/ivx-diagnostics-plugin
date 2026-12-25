@@ -42,7 +42,7 @@ Picture picture(const Codes& codes, const Answer& car, const Answer& unit, const
         ++known;
         const auto& one = all[i];
         if (one.wrong) {
-            if (one.wrong(read[i]->value)) out.faults.push_back({codeOf(one.row.path), Origin::Signal, "", Status::Present, &one.says});
+            if (one.wrong(read[i]->value, codes)) out.faults.push_back({codeOf(one.row.path), Origin::Signal, "", Status::Present, &one.says});
             continue;
         }
         for (const auto& code : read[i]->list)  // the service says more of the same code

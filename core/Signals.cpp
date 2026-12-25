@@ -8,10 +8,10 @@ using Readings = std::vector<ivx::vehicle::Row>;
 
 std::vector<Signal> make() {
     std::vector<Signal> all;
-    const auto add = [&](std::string_view path, Kind kind, float most, std::function<bool(float)> wrong, Entry says, std::vector<std::string_view> words = {}) {
+    const auto add = [&](std::string_view path, Kind kind, float most, std::function<bool(float, const Codes&)> wrong, Entry says, std::vector<std::string_view> words = {}) {
         all.push_back({{path, kind, 0, most, false, std::move(words)}, std::move(wrong), std::move(says)});
     };
-    const auto is = [&](std::string_view path, Entry says) { add(path, Kind::Switch, 1, [](float v) { return v != 0; }, std::move(says)); };
+    const auto is = [&](std::string_view path, Entry says) { add(path, Kind::Switch, 1, [](float v, const Codes&) { return v != 0; }, std::move(says)); };
 
     // The codes themselves, where the car publishes them. 255: more than it could list.
     add("Vehicle.Diagnostics.DTCList", Kind::List, 255, {}, {});
@@ -68,21 +68,21 @@ std::vector<Signal> make() {
         {"Vehicle.Chassis.Axle.Row2.Wheel.Left.Brake.PadWear", "Vehicle.Chassis.Axle.Row2.Wheel.Left.Brake.IsFluidLevelLow", "rear left"},
         {"Vehicle.Chassis.Axle.Row2.Wheel.Right.Brake.PadWear", "Vehicle.Chassis.Axle.Row2.Wheel.Right.Brake.IsFluidLevelLow", "rear right"},
     };
-    // 90: our own choice, no maker's limit. The owner's table will say it for his car.
-    const auto worn = [](float percent) { return percent >= 90; };
+    // How much is too much is the car's maker's to say, so it is in the table.
+    const auto worn = [](const char* part) { return [part](float percent, const Codes& codes) { const auto most = codes.worn(part); return most && percent >= *most; }; };
     for (const auto& w : Wheels) {
         const std::string place = w.place;
-        add(w.pads, Kind::Whole, 100, worn, {"Brake pad worn, " + place, "The car measures that nine tenths of the pad or more are used up.",
+        add(w.pads, Kind::Whole, 100, worn("PadWear"), {"Brake pad worn, " + place, "The car measures that this pad is worn down to its limit.",
                                              "Have the brake pads replaced soon.", "brake", place, Weight::Parked, Drive::Carefully});
         is(w.low, {"Brake fluid low, " + place, "With too little fluid the brakes can fail.", "Stop where it is safe and have the brakes looked at before you drive on.",
                    "brake", place, Weight::Now, Drive::Stop});
     }
-    add("Vehicle.Powertrain.Transmission.ClutchWear", Kind::Whole, 100, worn,
-        {"The clutch is worn", "The car measures that nine tenths of the clutch or more are used up.", "Have the clutch looked at soon.", "clutch", "", Weight::Parked, Drive::Carefully});
-    add("Vehicle.Body.Windshield.Front.Wiping.WiperWear", Kind::Whole, 100, worn, {"The front wiper is worn", "It wipes badly in the rain.", "Replace the wiper blades.", "wiper", "front", Weight::Note, Drive::On});
-    add("Vehicle.Body.Windshield.Rear.Wiping.WiperWear", Kind::Whole, 100, worn, {"The rear wiper is worn", "It wipes badly in the rain.", "Replace the wiper blade.", "wiper", "rear", Weight::Note, Drive::On});
+    add("Vehicle.Powertrain.Transmission.ClutchWear", Kind::Whole, 100, worn("ClutchWear"),
+        {"The clutch is worn", "The car measures that the clutch is worn down to its limit.", "Have the clutch looked at soon.", "clutch", "", Weight::Parked, Drive::Carefully});
+    add("Vehicle.Body.Windshield.Front.Wiping.WiperWear", Kind::Whole, 100, worn("WiperWear"), {"The front wiper is worn", "It wipes badly in the rain.", "Replace the wiper blades.", "wiper", "front", Weight::Note, Drive::On});
+    add("Vehicle.Body.Windshield.Rear.Wiping.WiperWear", Kind::Whole, 100, worn("WiperWear"), {"The rear wiper is worn", "It wipes badly in the rain.", "Replace the wiper blade.", "wiper", "rear", Weight::Note, Drive::On});
 
-    const auto low = [](float place) { return place == 0 || place == 1; };
+    const auto low = [](float place, const Codes&) { return place == 0 || place == 1; };
     const std::vector<std::string_view> levels{"CRITICALLY_LOW", "LOW", "NORMAL", "HIGH", "CRITICALLY_HIGH"};
     add("Vehicle.Powertrain.CombustionEngine.EngineOil.Level", Kind::Word, 4, low, {"Engine oil low", "With too little oil the engine is damaged.", "Stop where it is safe, switch the engine off and check the oil.", "engine", "", Weight::Now, Drive::Stop}, levels);
     add("Vehicle.Powertrain.CombustionEngine.EngineCoolant.Level", Kind::Word, 4, low, {"Engine coolant low", "The engine can overheat.", "Stop where it is safe and let the engine cool down before anybody opens the cap.", "engine", "", Weight::Now, Drive::Stop}, levels);

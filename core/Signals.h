@@ -13,7 +13,7 @@ namespace diag {
 
 struct Signal {
     ivx::vehicle::Row row;
-    std::function<bool(float)> wrong;   // none: a list of codes, which are looked up in the car's table
+    std::function<bool(float, const Codes&)> wrong;   // none: a list of codes, which are looked up in the car's table
     Entry says;
 };
 const std::vector<Signal>& signals();

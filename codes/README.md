@@ -5,12 +5,13 @@ What a car's fault codes mean is data, one file for each car, and the owner's to
 `standin.json` is made up and for the stand-in car alone.
 
 ```json
-{"form": 1, "car": "which car",
+{"form": 1, "car": "which car", "worn": {"PadWear": 85},
  "codes": {"X0202": {"title": "...", "words": "...", "advice": "...", "weight": "parked", "drive": "carefully", "thing": "wheel", "place": "front left"}}}
 ```
 
 | | |
 |---|---|
+| `worn` | from how many percent on a part is told as worn: `PadWear`, `ClutchWear`, `WiperWear`. Left out: the car's number is not judged |
 | the code | as the control unit has it, up to 15 letters. `X0202` counts for `X0202-13` as well, if that has no entry of its own |
 | `title` | must be there: plain words, up to 79 bytes |
 | `words`, `advice` | what it means, up to 399 bytes; what to do, up to 239 |

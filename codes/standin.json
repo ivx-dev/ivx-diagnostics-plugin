@@ -1,6 +1,7 @@
 {
   "form": 1,
   "car": "a made-up car, for tests and the emulator",
+  "worn": {"PadWear": 90, "ClutchWear": 90, "WiperWear": 90},
   "codes": {
     "X0101": {
       "title": "The brake booster has too little vacuum",

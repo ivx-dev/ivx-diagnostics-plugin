@@ -47,6 +47,9 @@ void codes(const std::string& standin) {
     CHECK(some.find("A7-1")->title == "its own" && some.find("A7-2")->title == "t");
     wrong.clear();
     CHECK(Codes::read(R"({"form":1,"car":"c","codes":{"A1":{"title":")" + std::string(80, 'x') + R"("}}})", &wrong).size() == 0 && wrong.size() == 1);
+    CHECK(made.worn("PadWear") == 90.f && !some.worn("PadWear"));
+    wrong.clear();
+    CHECK(!Codes::read(R"({"form":1,"car":"c","worn":{"PadWear":0,"Tyre":3,"ClutchWear":"much"},"codes":{}})", &wrong).worn("ClutchWear") && wrong.size() == 3);
     for (const char* bad : {"", "[]", "{", R"({"form":2,"car":"c","codes":{}})", R"({"form":1,"car":"c"})", R"({"form":1,"codes":{}})"}) {
         wrong.clear();
         CHECK(Codes::read(bad, &wrong).size() == 0 && !wrong.empty());
@@ -87,6 +90,8 @@ void pictures(const Codes& table) {
     for (const auto& f : p.faults) order += f.code.substr(f.code.rfind('.') + 1) + " ";
     CHECK(order == "Level PadWear X0202 Z9999 X0303 X0101 a ");  // now, parked, not known, note; remembered; not the car's
     CHECK(!p.faults[3].entry);
+
+    CHECK(picture(Codes{}, {}, {}, read).faults.size() == 1);  // nobody has said how much wear is too much: the oil alone
 
     // The same code by both ways is one fault; what the car counts beyond the list is said.
     ivx::vehicle::Reading list{};

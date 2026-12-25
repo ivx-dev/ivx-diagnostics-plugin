@@ -22,6 +22,7 @@ template <class E, size_t N> bool word(const json& is, const char* const (&names
     *to = E(one - std::begin(names) + 1);  // 0 is "not said", which nobody writes
     return true;
 }
+constexpr const char* Parts[] = {"PadWear", "ClutchWear", "WiperWear"};
 constexpr const char* Weights[] = {"note", "parked", "now"};
 constexpr const char* Drives[] = {"on", "carefully", "stop"};
 
@@ -57,6 +58,15 @@ Codes Codes::read(const std::string& text, std::vector<std::string>* wrong) {
     if (codes == all.end() || !codes->is_object()) return wrong->push_back("codes is missing"), out;
     if (car == all.end() || !car->is_string() || car->get<std::string>().empty()) wrong->push_back("car is missing: which car's codes are these?");
     else out.car_ = car->get<std::string>();
+    if (const auto worn = all.find("worn"); worn != all.end()) {
+        if (!worn->is_object()) wrong->push_back("worn is not an object");
+        else
+            for (const auto& [part, percent] : worn->items()) {
+                if (std::find(std::begin(Parts), std::end(Parts), part) == std::end(Parts)) wrong->push_back("worn: no such part: " + part);
+                else if (!percent.is_number() || percent.get<float>() <= 0 || percent.get<float>() > 100) wrong->push_back("worn: " + part + " is a percentage above 0");
+                else out.worn_[part] = percent.get<float>();
+            }
+    }
     for (const auto& [code, is] : codes->items()) {
         Entry one;
         auto bad = code.empty() || code.size() > 15 ? "is no code: 1 to 15 letters" : entry(is, &one);
@@ -64,6 +74,11 @@ Codes Codes::read(const std::string& text, std::vector<std::string>* wrong) {
         else wrong->push_back(code + " " + bad);
     }
     return out;
+}
+
+std::optional<float> Codes::worn(std::string_view part) const {
+    const auto one = worn_.find(part);
+    return one == worn_.end() ? std::nullopt : std::optional(one->second);
 }
 
 const Entry* Codes::find(std::string_view code) const {

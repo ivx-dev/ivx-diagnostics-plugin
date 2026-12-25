@@ -40,12 +40,16 @@ public:
     static Codes read(const std::string& text, std::vector<std::string>* wrong);
     const std::string& car() const { return car_; }
     size_t size() const { return entries_.size(); }
+    // From how many percent on a part is worn, by the last word of its signal's path, as "PadWear". None: nobody has said it, so
+    // the car's number is no fault, however high.
+    std::optional<float> worn(std::string_view part) const;
     // "B1A00-13" is that one, or else what the table says of "B1A00": the part after the dash is only how it fails.
     const Entry* find(std::string_view code) const;
 
 private:
     std::string car_;
     std::map<std::string, Entry, std::less<>> entries_;
+    std::map<std::string, float, std::less<>> worn_;
 };
 
 }  // namespace diag
