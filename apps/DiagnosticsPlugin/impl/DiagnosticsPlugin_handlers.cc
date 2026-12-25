@@ -42,18 +42,42 @@ std::string words(int64_t time) {
 }
 
 DiagnosticsHeard told(diag::Heard h) { return h == diag::Heard::Yes ? DIAG_HEARD : h == diag::Heard::Partly ? DIAG_PARTLY : DIAG_NOT_HEARD; }
+DiagnosticsVerdict told(diag::Picture::Verdict v) {
+    using V = diag::Picture::Verdict;
+    return v == V::NothingWrong ? DIAG_NOTHING_WRONG : v == V::SomethingWrong ? DIAG_SOMETHING_WRONG : DIAG_NOT_KNOWN;
+}
+DiagnosticsOrigin told(diag::Origin o) {
+    return o == diag::Origin::Car ? DIAG_CAR : o == diag::Origin::Signal ? DIAG_SIGNAL : o == diag::Origin::Unit ? DIAG_THIS_UNIT : DIAG_ORIGIN_UNKNOWN;
+}
+DiagnosticsStatus told(diag::Status s) {
+    switch (s) {
+    case diag::Status::Present: return DIAG_PRESENT;
+    case diag::Status::Stored: return DIAG_STORED;
+    case diag::Status::Pending: return DIAG_PENDING;
+    case diag::Status::LastHeard: return DIAG_LAST_HEARD;
+    default: return DIAG_STATUS_UNKNOWN;
+    }
+}
+DiagnosticsWeight told(diag::Weight w) {
+    return w == diag::Weight::Note ? DIAG_NOTE : w == diag::Weight::Parked ? DIAG_WHEN_PARKED : w == diag::Weight::Now ? DIAG_NOW : DIAG_WEIGHT_UNKNOWN;
+}
+DiagnosticsDrive told(diag::Drive d) {
+    return d == diag::Drive::On ? DIAG_DRIVE_ON : d == diag::Drive::Carefully ? DIAG_DRIVE_CAREFULLY : d == diag::Drive::Stop ? DIAG_STOP_SAFELY : DIAG_DRIVE_UNKNOWN;
+}
 
 void fill(system_diagnostics_DiagnosticsFault& m, const diag::Fault& f) {
     put(m.code, f.code);
-    m.origin = DiagnosticsOrigin(f.origin);
+    m.origin = told(f.origin);
     put(m.said_by, f.origin == diag::Origin::Signal ? "" : f.by);
-    m.status = DiagnosticsStatus(f.status);
+    m.status = told(f.status);
     put(m.since, words(f.since));
     m.explained = f.entry != nullptr;
+    m.weight = DIAG_WEIGHT_UNKNOWN;
+    m.drive = DIAG_DRIVE_UNKNOWN;
     if (!f.entry) return;
     put(m.title, f.entry->title);
-    m.weight = DiagnosticsWeight(f.entry->weight);
-    m.drive = DiagnosticsDrive(f.entry->drive);
+    m.weight = told(f.entry->weight);
+    m.drive = told(f.entry->drive);
     put(m.thing, f.entry->thing);
     put(m.place, f.entry->place);
 }
@@ -62,7 +86,7 @@ DiagnosticsState state(const DiagnosticsPluginState& s, bool standIn) {
     const auto& p = s.picture;
     DiagnosticsState m{};
     m.stand_in = standIn;
-    m.verdict = DiagnosticsVerdict(p.verdict);
+    m.verdict = told(p.verdict);
     m.car = told(p.car);
     m.car_signals = told(p.signals);
     m.this_unit = told(p.unit);
@@ -112,6 +136,8 @@ void DiagnosticsPlugin::init(DiagnosticsPluginState& s) {
     s.now.has_stamp = true;
     put(s.now.stamp.start, s.start);
     s.now.stamp.revision = 1;
+    s.now.verdict = DIAG_NOT_KNOWN;  // until the first look
+    s.now.car = s.now.car_signals = s.now.this_unit = DIAG_NOT_HEARD;
     pg_watch<DiagnosticsState>([this] { rt::post_info(*this, "listeners"); });
     const auto set = [](const char* name) { const char* value = std::getenv(name); return std::string(value ? value : ""); };
 
@@ -174,6 +200,7 @@ DiagnosticsExplanation DiagnosticsPlugin::handle_call(const DiagnosticsExplain& 
     m.present = f != now.end() && one.status != diag::Status::Stored && one.status != diag::Status::LastHeard;
     m.explained = one.entry != nullptr;
     fill(m.fault, one);
+    if (f == now.end()) m.fault.status = DIAG_STATUS_UNSET;
     if (one.entry) put(m.words, one.entry->words), put(m.advice, one.entry->advice);
     if (f != now.end() && one.origin == diag::Origin::Car)
         for (const auto& value : detail(one.code, one.by)) {
@@ -197,7 +224,7 @@ DiagnosticsPast DiagnosticsPlugin::handle_call(const DiagnosticsHistory& ask, Di
         }
         auto& to = m.episode[m.episode_count++];
         put(to.code, e->code);
-        to.origin = DiagnosticsOrigin(e->origin);
+        to.origin = told(e->origin);
         if (const auto entry = diag::entryOf(s.codes, e->origin, e->code)) put(to.title, entry->title);
         put(to.came, words(e->came));
         put(to.went, words(e->went));

@@ -1,0 +1,6 @@
+# How her model reads the plugin's answers: these are said when they are no, too, since the prompt turns on them.
+always:
+  DiagnosticsState: [stand_in]
+  DiagnosticsFault: [explained]
+  DiagnosticsExplanation: [present, explained]
+  DiagnosticsEpisode: [there_still]

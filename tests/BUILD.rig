@@ -1,5 +1,5 @@
 
-node_plugin("diagnostics", "Diagnostics", databroker = True)
+node_plugin("diagnostics", "Diagnostics", nina = True, databroker = True)
 
 # With the stand-in for the diagnostic service and the made-up table of codes.
 _DIAGNOSTICS = [

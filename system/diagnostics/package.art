@@ -4,6 +4,9 @@ package system.diagnostics
 
 import system.ivx_plugin.*
 
+// In every enum 0 is "nobody filled this in", and never what somebody has to know: a 0 is not on the wire and Nina is not
+// told of it, so a NOT_KNOWN that was 0 reached her as nothing at all.
+
 // Who says that something is wrong. Our own unit's faults are kept apart from the car's.
 enum DiagnosticsOrigin {
     DIAG_ORIGIN_UNKNOWN = 0
@@ -13,35 +16,40 @@ enum DiagnosticsOrigin {
 }
 // Whether somebody could be asked. Without a yes there is no "nothing is wrong".
 enum DiagnosticsHeard {
-    DIAG_NOT_HEARD = 0          // nobody answers
-    DIAG_HEARD = 1
-    DIAG_PARTLY = 2             // some of it: not every control unit answers yet, or few of the car's signals are there
+    DIAG_HEARD_UNSET = 0
+    DIAG_NOT_HEARD = 1          // nobody answers
+    DIAG_HEARD = 2
+    DIAG_PARTLY = 3             // some of it: not every control unit answers yet, or few of the car's signals are there
 }
 // The whole in one word.
 enum DiagnosticsVerdict {
-    DIAG_NOT_KNOWN = 0          // the car's diagnostic service was not heard, or a fault's source fell silent: never "all is well"
-    DIAG_NOTHING_WRONG = 1      // it was heard in full, there is no fault, and none is left open
-    DIAG_SOMETHING_WRONG = 2    // see fault
+    DIAG_VERDICT_UNSET = 0
+    DIAG_NOT_KNOWN = 1          // the car's diagnostic service was not heard, or a fault's source fell silent: never "all is well"
+    DIAG_NOTHING_WRONG = 2      // it was heard in full, there is no fault, and none is left open
+    DIAG_SOMETHING_WRONG = 3    // see fault
 }
 enum DiagnosticsStatus {
-    DIAG_STATUS_UNKNOWN = 0
+    DIAG_STATUS_UNSET = 0       // it is not among the faults now
     DIAG_PRESENT = 1            // it is so now
     DIAG_STORED = 2             // it was so before, and is not now: the car remembers it
     DIAG_PENDING = 3            // seen once; the car is not sure yet
     DIAG_LAST_HEARD = 4         // it was so when its source was last heard, and nobody can say now whether it still is
+    DIAG_STATUS_UNKNOWN = 5     // the car names it and does not say which of these
 }
 // How serious it is, from the car's table of codes. UNKNOWN: the table does not have the code, or does not say.
 enum DiagnosticsWeight {
-    DIAG_WEIGHT_UNKNOWN = 0
-    DIAG_NOTE = 1               // worth knowing, no hurry
-    DIAG_WHEN_PARKED = 2        // to be told when the car stands
-    DIAG_NOW = 3                // to be told at once
+    DIAG_WEIGHT_UNSET = 0
+    DIAG_WEIGHT_UNKNOWN = 1
+    DIAG_NOTE = 2               // worth knowing, no hurry
+    DIAG_WHEN_PARKED = 3        // to be told when the car stands
+    DIAG_NOW = 4                // to be told at once
 }
 enum DiagnosticsDrive {
-    DIAG_DRIVE_UNKNOWN = 0      // never taken for a yes
-    DIAG_DRIVE_ON = 1
-    DIAG_DRIVE_CAREFULLY = 2    // drive on carefully, and to a workshop soon
-    DIAG_STOP_SAFELY = 3        // stop where it is safe, and do not drive on
+    DIAG_DRIVE_UNSET = 0
+    DIAG_DRIVE_UNKNOWN = 1      // never taken for a yes
+    DIAG_DRIVE_ON = 2
+    DIAG_DRIVE_CAREFULLY = 3    // drive on carefully, and to a workshop soon
+    DIAG_STOP_SAFELY = 4        // stop where it is safe, and do not drive on
 }
 
 message DiagnosticsFault {

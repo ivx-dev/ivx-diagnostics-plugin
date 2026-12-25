@@ -14,37 +14,42 @@ enum DiagnosticsOrigin {
 }
 
 enum DiagnosticsHeard {
-    DiagnosticsHeard_DIAG_NOT_HEARD = 0;
-    DiagnosticsHeard_DIAG_HEARD = 1;
-    DiagnosticsHeard_DIAG_PARTLY = 2;
+    DiagnosticsHeard_DIAG_HEARD_UNSET = 0;
+    DiagnosticsHeard_DIAG_NOT_HEARD = 1;
+    DiagnosticsHeard_DIAG_HEARD = 2;
+    DiagnosticsHeard_DIAG_PARTLY = 3;
 }
 
 enum DiagnosticsVerdict {
-    DiagnosticsVerdict_DIAG_NOT_KNOWN = 0;
-    DiagnosticsVerdict_DIAG_NOTHING_WRONG = 1;
-    DiagnosticsVerdict_DIAG_SOMETHING_WRONG = 2;
+    DiagnosticsVerdict_DIAG_VERDICT_UNSET = 0;
+    DiagnosticsVerdict_DIAG_NOT_KNOWN = 1;
+    DiagnosticsVerdict_DIAG_NOTHING_WRONG = 2;
+    DiagnosticsVerdict_DIAG_SOMETHING_WRONG = 3;
 }
 
 enum DiagnosticsStatus {
-    DiagnosticsStatus_DIAG_STATUS_UNKNOWN = 0;
+    DiagnosticsStatus_DIAG_STATUS_UNSET = 0;
     DiagnosticsStatus_DIAG_PRESENT = 1;
     DiagnosticsStatus_DIAG_STORED = 2;
     DiagnosticsStatus_DIAG_PENDING = 3;
     DiagnosticsStatus_DIAG_LAST_HEARD = 4;
+    DiagnosticsStatus_DIAG_STATUS_UNKNOWN = 5;
 }
 
 enum DiagnosticsWeight {
-    DiagnosticsWeight_DIAG_WEIGHT_UNKNOWN = 0;
-    DiagnosticsWeight_DIAG_NOTE = 1;
-    DiagnosticsWeight_DIAG_WHEN_PARKED = 2;
-    DiagnosticsWeight_DIAG_NOW = 3;
+    DiagnosticsWeight_DIAG_WEIGHT_UNSET = 0;
+    DiagnosticsWeight_DIAG_WEIGHT_UNKNOWN = 1;
+    DiagnosticsWeight_DIAG_NOTE = 2;
+    DiagnosticsWeight_DIAG_WHEN_PARKED = 3;
+    DiagnosticsWeight_DIAG_NOW = 4;
 }
 
 enum DiagnosticsDrive {
-    DiagnosticsDrive_DIAG_DRIVE_UNKNOWN = 0;
-    DiagnosticsDrive_DIAG_DRIVE_ON = 1;
-    DiagnosticsDrive_DIAG_DRIVE_CAREFULLY = 2;
-    DiagnosticsDrive_DIAG_STOP_SAFELY = 3;
+    DiagnosticsDrive_DIAG_DRIVE_UNSET = 0;
+    DiagnosticsDrive_DIAG_DRIVE_UNKNOWN = 1;
+    DiagnosticsDrive_DIAG_DRIVE_ON = 2;
+    DiagnosticsDrive_DIAG_DRIVE_CAREFULLY = 3;
+    DiagnosticsDrive_DIAG_STOP_SAFELY = 4;
 }
 
 message DiagnosticsFault {

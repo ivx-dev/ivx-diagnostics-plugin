@@ -2,7 +2,7 @@ form: 2   # of nina/, as the specification of her plugins counts them (8.11); an
 # Nina's tools of the car's faults: each is one operation of system.diagnostics.DiagnosticsControl, named by its two
 # messages. All three only read: there is no deed here, so no nina/rules.
 state: {request: DiagnosticsNow, reply: DiagnosticsState}   # what she reads after Attach and after PluginChanged
-about: car_fault
+about: information   # she has no word for a fault of the car yet; "hazard" would begin her own warnings
 tools:
   - name: diagnostics_now
     request: DiagnosticsNow

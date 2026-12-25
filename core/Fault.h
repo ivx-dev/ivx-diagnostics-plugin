@@ -11,7 +11,7 @@
 
 namespace diag {
 
-enum class Origin { Unknown, Car, Signal, Unit };        // these five have the numbers of the model's enums
+enum class Origin { Unknown, Car, Signal, Unit };
 enum class Status { Unknown, Present, Stored, Pending, LastHeard };
 enum class Weight { Unknown, Note, Parked, Now };
 enum class Drive { Unknown, On, Carefully, Stop };

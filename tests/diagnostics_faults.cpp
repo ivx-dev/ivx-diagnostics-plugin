@@ -51,6 +51,9 @@ int main(int argc, char** argv) {
     CHECK(rig.core->says("diagnostics", "diagnostics.words", "Nobody here knows what this code means. A workshop does: tell them the code."));
     CHECK(call(R"(explain {"code":"nonsense"})")["done"] == false && call(R"(clear {"code":"X0202"})")["done"] == false && call("reset {}")["done"] == false);
     CHECK(rig.core->press("diagnostics", "diagnostics.back"));
+    // In the table, which does not say whether to drive on: that is no yes.
+    CHECK(says("car", "fault X0404 heater present\n") && rig.core->says("diagnostics", "diagnostics.fault.X0404/heater", "The rear window heater has no current|Not known whether to drive on"));
+    CHECK(says("car", "fault X0202 brakes present\nfault X0303 climate stored\nfault Z9999-07 gearbox pending\n") && becomes("something wrong", 3));
     std::puts("PASS DG-02 a fault is told in plain words with what to do; a code that nobody has explained is said as such; nothing clears one");
 
     // ---- The car's own signals, and our own unit.
