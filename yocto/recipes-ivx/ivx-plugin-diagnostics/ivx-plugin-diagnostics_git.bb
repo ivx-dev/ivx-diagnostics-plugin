@@ -31,14 +31,18 @@ do_install:append() {
     install -D -m 0644 ${UNPACKDIR}/ivx-diagnostics-standin.json ${D}${nonarch_libdir}/theia/tree.d/ivx-diagnostics-standin.json
 }
 
-PACKAGES = "${PN}-dbg ivx-diagnostics-stand-in ${PN}"
+PACKAGES = "${PN}-dbg ivx-diagnostics-stand-in ivx-diagnostics-system ${PN}"
+# The plugin's package comes from the marketplace too, so it has files in the plugin's own places alone. What it may read of the vehicle is
+# ivx-diagnostics-system: a bundle brings it, never the marketplace, and a car without it refuses the plugin.
+SUMMARY:ivx-diagnostics-system = "What the bundle brings for the plugin diagnostics: what it may read of the vehicle"
+FILES:ivx-diagnostics-system = "${sysconfdir}/ivx/vehicle/ivx-diagnostics.scope"
 SUMMARY:ivx-diagnostics-stand-in = "Made-up faults and their table, for the emulator's car"
 FILES:ivx-diagnostics-stand-in = "${libexecdir}/ivx/diagnostic-source-standin ${datadir}/ivx/diagnostics/standin.json \
                                   ${sysconfdir}/ivx/diagnostics-standin ${nonarch_libdir}/theia/tree.d/ivx-diagnostics-standin.json"
 CONFFILES:ivx-diagnostics-stand-in = "${sysconfdir}/ivx/diagnostics-standin"
 FILES:${PN} = "${datadir}/ivx/plugins/diagnostics ${libexecdir}/ivx/diagnostics ${nonarch_libdir}/tmpfiles.d/ivx-plugin-diagnostics.conf \
-               ${nonarch_libdir}/theia/tree.d/ivx-diagnostics.json ${sysconfdir}/ivx/vehicle/ivx-diagnostics.scope"
-RDEPENDS:${PN} = "ivx-system-ui"
+               ${nonarch_libdir}/theia/tree.d/ivx-diagnostics.json"
+RDEPENDS:${PN} = "ivx-system-ui ivx-diagnostics-system"
 # The view is in the plugin's folder, not below libdir (ivx-hmi ivi-core/README.md).
 INSANE_SKIP:${PN} += "libdir"
 INSANE_SKIP:${PN}-dbg += "libdir"
