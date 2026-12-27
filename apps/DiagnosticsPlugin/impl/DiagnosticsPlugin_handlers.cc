@@ -168,7 +168,7 @@ void DiagnosticsPlugin::init(DiagnosticsPluginState& s) {
     s.unit = std::make_unique<Poll<diag::Answer>>([] { return faults(Service::Unit); });
     s.carState = std::make_unique<Poll<std::string>>([] { return carState(); });
 
-    const ivx::plugin::Identity me{tipc_instance(), "diagnostics", s.start, "0.1.0", ivx::plugin::Model};
+    const ivx::plugin::Identity me{tipc_instance(), "diagnostics", s.start, "0.2.0", ivx::plugin::Model};
     s.core = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Core, me);
     s.nina = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Nina, me);
     rt::post_info(*this, "tick");

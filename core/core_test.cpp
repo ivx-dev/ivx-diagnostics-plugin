@@ -220,7 +220,7 @@ void scope(const std::string& file) {
     std::set<std::string> may, want;
     std::ifstream in(file);
     for (std::string line; std::getline(in, line);)
-        if (!line.empty() && line[0] != '#' && line != "group:theia") may.insert(line);
+        if (!line.empty() && line[0] != '#' && line != "group:ivx-diagnostics") may.insert(line);
     for (const auto& row : rows()) want.insert("read:" + std::string(row.path));
     CHECK(!may.empty() && may == want);
     std::puts("PASS its token reads what it reads, and nothing else");

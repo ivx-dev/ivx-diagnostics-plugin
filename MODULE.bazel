@@ -11,7 +11,7 @@ bazel_dep(name = "nlohmann_json", version = "3.12.0.bcr.1")  # the table of code
 bazel_dep(name = "ivx_hmi", version = "0.0.0")
 git_override(
     module_name = "ivx_hmi",
-    commit = "20992fa1d096402e00d8e1d120be9b4bad688fab",
+    commit = "e58a10403850be3811522433478a07a8151cf7fa",
     remote = "https://github.com/ivx-dev/ivx-hmi.git",
 )
 

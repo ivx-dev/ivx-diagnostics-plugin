@@ -8,7 +8,7 @@
   "children": [
     {
       "name": "diagnostic_source",
-      "type": "worker",
+      "type": "worker", "user": "ivx-diagnostics-standin",
       "restart": "permanent",
       "shutdown": 1000,
       "mem_limit_bytes": 1073741824,

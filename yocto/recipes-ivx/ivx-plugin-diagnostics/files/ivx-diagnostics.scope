@@ -1,5 +1,5 @@
 # The Onboard Debugger reads what core/Signals.cpp has, and nothing else (core_test compares them). It sets nothing, and never reads the VIN.
-group:theia
+group:ivx-diagnostics
 read:Vehicle.ADAS.ABS.IsError
 read:Vehicle.ADAS.CruiseControl.IsError
 read:Vehicle.ADAS.DMS.IsError
