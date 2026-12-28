@@ -164,11 +164,17 @@ void DiagnosticsPlugin::init(DiagnosticsPluginState& s) {
         s.vehicle = std::make_unique<ivx::vehicle::Broker>(ivx::vehicle::Broker::To{address, set("IVX_VEHICLE_BROKER_CA"), set("IVX_VEHICLE_BROKER_NAME"), set("IVX_VEHICLE_BROKER_TOKEN"), ""},
                                                            diag::rows(), [this](const std::string& words) { log().info(words.c_str()); });
     else log().warn("no Databroker is named (IVX_VEHICLE_BROKER): the car's own signals are not read");
-    s.car = std::make_unique<Poll<diag::Answer>>([] { return faults(Service::Car); });
-    s.unit = std::make_unique<Poll<diag::Answer>>([] { return faults(Service::Unit); });
+    // Neither has to be there: ivx's ledger of addresses has instance 0 alone, and Theia has no such service yet.
+    const auto source = [this](Service of, const char* name) {
+        return std::make_unique<Poll<diag::Answer>>([of] { return faults(of); }, std::chrono::seconds(1), std::chrono::seconds(30), [this, name](bool answers) {
+            log().info((std::string(name) + (answers ? " answers" : " does not answer: it is asked ever more rarely, every 30 s in the end")).c_str());
+        });
+    };
+    s.car = source(Service::Car, "the source of the car's faults (diagnostic_source 0)");
+    s.unit = source(Service::Unit, "the source of our own unit's faults (diagnostic_source 1)");
     s.carState = std::make_unique<Poll<std::string>>([] { return carState(); });
 
-    const ivx::plugin::Identity me{tipc_instance(), "diagnostics", s.start, "0.2.0", ivx::plugin::Model};
+    const ivx::plugin::Identity me{tipc_instance(), "diagnostics", s.start, "0.2.1", ivx::plugin::Model};
     s.core = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Core, me);
     s.nina = std::make_unique<ivx::plugin::Attach>(ivx::plugin::Peer::Nina, me);
     rt::post_info(*this, "tick");

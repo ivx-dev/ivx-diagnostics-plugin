@@ -10,7 +10,7 @@ Definition: IVX-VEH-002 5.11, work on s-a5ed9b30.
 | | |
 |---|---|
 | `system/diagnostics/` | the model: state, `Now`, `Explain`, `History`, which read, and `Open`, which one the view shows |
-| `system/diagnostic_source/` | the port to whoever reads faults, instance 0 the car's units, 1 our own unit. A proposal to Theia, which has no such service yet; until then `standin/` answers |
+| `system/diagnostic_source/` | the port to whoever reads faults, instance 0 the car's units, 1 our own unit. A proposal to Theia, which has no such service yet; until then `standin/` answers, and in a car nobody (ivx's ledger gives out instance 0 alone). Who does not answer is asked ever more rarely, up to every 30 s (`core/Asker.h`) |
 | `core/` | what it thinks, in plain C++: the table of codes, the car's signals and what they mean, the picture of all sources, the history |
 | `codes/` | the form of the table of codes, a checker, and a made-up table for the stand-in |
 | `apps/*/impl/`, `qml/` | the process and the view. `apps/*/lib`, `apps/*/main`, `proto/`, `config/`, `standin/lib` are generated |
