@@ -112,5 +112,23 @@ int main(int argc, char** argv) {
     CHECK(says("car", "") && becomes("nothing reported", 0) && rig.core->ask("room diagnostics third") == "ok" && rig.core->ask("text diagnostics diagnostics.empty").startsWith("The car has reported no fault."));
     CHECK(rig.core->ask("grab diagnostics face-third-empty") == "ok");
     std::puts("PASS DG-06 a third shows the worst and what to do, two thirds and all of it the list with the one that is open; a change of size loses nothing");
+
+    // ---- Who is not there is asked ever more rarely, after 1, 2, 4, 8, 16 s and at most 30, and said once.
+    const auto logged = [&](const char* words) { return rig.supervisor->logged.count(words); };  // what the plugin's process says
+    const auto tries = [&] { return logged("connect to {0xD0495203, 0} failed"); };              // Theia's own line for each
+    const auto silent = [&] { return logged("(diagnostic_source 0) does not answer"); };
+    const auto answers = [&] { return logged("(diagnostic_source 0) answers"); };
+    const auto triesBefore = tries(), silentBefore = silent(), answersBefore = answers();
+    car.reset();
+    QTest::qWait(45000);
+    const auto tried = tries() - triesBefore;
+    std::printf("asked %d times in 45 s of silence\n", int(tried));
+    CHECK(tried >= 4 && tried <= 8);  // each second: about 37
+    CHECK(silent() - silentBefore == 1 && answers() == answersBefore && state()["car"] == "not heard" && state()["thisUnit"] == "heard");
+    CHECK(says("car", "fault X0202 brakes present\n"));
+    car = service("car", 0);
+    CHECK(becomes("something wrong", 1, 35000) && answers() - answersBefore == 1 && silent() - silentBefore == 1);
+    CHECK(says("car", "") && becomes("nothing reported", 0, 5000));  // and each second again
+    std::puts("PASS DG-07 a service that is away for long is asked ever more rarely and said once; when it is back it is heard within the longest pause, and then each second");
     return 0;
 }
