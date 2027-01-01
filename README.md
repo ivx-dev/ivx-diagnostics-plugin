@@ -4,7 +4,8 @@ What the car says is wrong with it, in plain words, what to do about it, and wha
 opened view, and by Nina's three tools. It reads and tells. It clears no fault, resets nothing, sets nothing in the
 vehicle, does not read the car's number, and sends nothing out of the car.
 
-This repository is private: nothing of it goes into a public one, onto a public page or to an outside service.
+Apache-2.0. The codes and their titles in `codes/standard.json` come from [OBDex](https://github.com/foerbsnavi/OBDex) (data CC0-1.0); what is said of them is ours.
+A car's or a maker's own table, and a real car's faults, do not belong in this repository.
 Definition: IVX-VEH-002 5.11, work on s-a5ed9b30.
 
 | | |
@@ -12,7 +13,7 @@ Definition: IVX-VEH-002 5.11, work on s-a5ed9b30.
 | `system/diagnostics/` | the model: state, `Now`, `Explain`, `History`, which read, and `Open`, which one the view shows |
 | `system/diagnostic_source/` | the port to whoever reads faults, instance 0 the car's units, 1 our own unit. A proposal to Theia, which has no such service yet; until then `standin/` answers, and in a car nobody (ivx's ledger gives out instance 0 alone). Who does not answer is asked ever more rarely, up to every 30 s (`core/Asker.h`) |
 | `core/` | what it thinks, in plain C++: the table of codes, the car's signals and what they mean, the picture of all sources, the history |
-| `codes/` | the form of the table of codes, a checker, and a made-up table for the stand-in |
+| `codes/` | the standard codes, the forms of a table of codes, and a made-up table for the stand-in |
 | `apps/*/impl/`, `qml/` | the process and the view. `apps/*/lib`, `apps/*/main`, `proto/`, `config/`, `standin/lib` are generated |
 | `nina/` | her tools and her prompt |
 | `proto/system/car_manual/` | the manual's messages, a copy of ivx-manual-plugin's. `tools/rig test` fetches those at its head and fails when they differ |
@@ -55,7 +56,7 @@ What needs all processes runs inside a checkout of ivx-hmi:
 `tests/diagnostics_faults.cpp` plants the faults; `standin/standin.cc` has the lines that the stand-in reads.
 
 `yocto/` is a layer for an image with this plugin (packages `ivx-plugin-diagnostics` and, for the emulator,
-`ivx-diagnostics-stand-in`). It is here because this repository is private; the image's own layers know nothing of it.
+`ivx-diagnostics-stand-in`). The image's own layers know nothing of it.
 In the emulator the car's signals are set as any other (`Vehicle.Body.Lights.Brake.IsDefect`), and the made-up control units
 say what stands in `/etc/ivx/diagnostics-standin`.
 

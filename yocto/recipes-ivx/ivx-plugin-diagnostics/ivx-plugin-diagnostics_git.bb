@@ -3,7 +3,7 @@ HOMEPAGE = "https://github.com/ivx-dev/ivx-diagnostics-plugin"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=86d3f3a95c324c9479bd8986968f4327"
 
-# The repository is private: a build that has no access to it names a clone of its own.
+# A build without a way to GitHub names a clone of its own.
 IVX_DIAGNOSTICS_GIT ??= "github.com/ivx-dev/ivx-diagnostics-plugin.git"
 IVX_DIAGNOSTICS_PROTOCOL ??= "https"
 # SRCREV_hmi is the image's own commit of ivx-hmi: its lock's. IVI Core refuses a view of another interface.

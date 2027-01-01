@@ -6,14 +6,14 @@
 #   tools/rig bazel ...         any other command there
 #   tools/rig run COMMAND...    a script of it: run scripts/nina-check diagnostics
 #
-# IVX_HMI: the checkout. It gets a copy of these private files, so it has to be one that cannot push:
+# IVX_HMI: the checkout. It gets a copy of these files, so it has to be one that cannot push:
 #   git clone https://github.com/ivx-dev/ivx-hmi X && git -C X remote set-url --push origin none
 # IVX_MANUAL: a checkout of ivx-manual-plugin, for //tests/node-plugin:diagnostics_manual_test. The test gets that plugin whole.
 # generate needs THEIA_ROOT and its `artheia` on PATH, as ivx-hmi's plugins/generate does.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 hmi=${IVX_HMI:?IVX_HMI: a checkout of ivx-hmi that cannot push}
-case $(git -C "$hmi" remote get-url --push origin) in *github.com*) echo "$hmi can push to GitHub: these files are private" >&2; exit 1;; esac
+case $(git -C "$hmi" remote get-url --push origin) in *github.com*) echo "$hmi can push to GitHub: these files are not its own" >&2; exit 1;; esac
 there=$hmi/plugins/diagnostics
 command=${1:?generate, test, bazel or run}
 shift
