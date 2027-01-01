@@ -149,14 +149,24 @@ void DiagnosticsPlugin::init(DiagnosticsPluginState& s) {
     pg_watch<DiagnosticsState>([this] { rt::post_info(*this, "listeners"); });
     const auto set = [](const char* name) { const char* value = std::getenv(name); return std::string(value ? value : ""); };
 
+    if (const auto file = set("IVX_DIAGNOSTICS_STANDARD"); !file.empty()) {  // the standard codes, under the car's own table
+        std::vector<std::string> wrong;
+        auto standard = std::make_shared<diag::Codes>(diag::Codes::read(content(file), &wrong));
+        for (const auto& one : wrong) log().warn(("the standard codes: " + one).c_str());
+        log().info((std::to_string(standard->size()) + " standard codes").c_str());
+        s.standard = std::move(standard);
+    } else {
+        log().warn("no table of the standard codes is named (IVX_DIAGNOSTICS_STANDARD)");
+    }
     if (const auto file = set("IVX_DIAGNOSTICS_CODES"); !file.empty()) {
         std::vector<std::string> wrong;
         s.codes = diag::Codes::read(content(file), &wrong);
         for (const auto& one : wrong) log().warn(("the table of codes: " + one).c_str());
         log().info(("the table of codes: " + std::to_string(s.codes.size()) + " codes of " + s.codes.car()).c_str());
     } else {
-        log().warn("no table of codes is named (IVX_DIAGNOSTICS_CODES): no code of the car can be explained");
+        log().warn("no table of codes is named (IVX_DIAGNOSTICS_CODES): only the standard codes can be explained");
     }
+    s.codes.over(s.standard);
     s.history = std::make_unique<diag::History>(ivx::plugin::folder(ivx::plugin::Folder::State, "diagnostics") + "/history", clock(),
                                                 [this](const std::string& words) { log().warn(words.c_str()); });
     s.real = set("IVX_VEHICLE_KIND") == "vehicle";

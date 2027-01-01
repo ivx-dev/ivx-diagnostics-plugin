@@ -87,6 +87,15 @@ std::vector<Signal> make() {
     add("Vehicle.Powertrain.CombustionEngine.EngineOil.Level", Kind::Word, 4, low, {"Engine oil low", "With too little oil the engine is damaged.", "Stop where it is safe, switch the engine off and check the oil.", "engine", "", Weight::Now, Drive::Stop, "oil pressure light red oil can"}, levels);
     add("Vehicle.Powertrain.CombustionEngine.EngineCoolant.Level", Kind::Word, 4, low, {"Engine coolant low", "The engine can overheat.", "Stop where it is safe and let the engine cool down before anybody opens the cap.", "engine", "", Weight::Now, Drive::Stop, "coolant temperature light red thermometer"}, levels);
     add("Vehicle.Powertrain.ElectricMotor.EngineCoolant.Level", Kind::Word, 4, low, {"Motor coolant low", "The electric motor can overheat, and the car then gives less power.", "Drive gently and have it looked at soon.", "motor", "", Weight::Parked, Drive::Carefully}, levels);
+
+    // Which part of the car, for her rules: the first whose word is in the signal's path.
+    constexpr std::pair<std::string_view, const char*> Of[] = {{"Lights", "lights"}, {"Wiper", "lights"}, {"Brake", "brakes"}, {"ABS", "brakes"}, {"EBD", "brakes"}, {"EBA", "brakes"},
+        {"ESC", "brakes"}, {"TCS", "brakes"}, {"ADAS", "driver_help"}, {"ClutchWear", "gearbox"}, {"EngineOil", "oil"}, {"EngineCoolant", "cooling"}};
+    for (auto& one : all) {
+        one.says.part = "other";
+        for (const auto& [word, part] : Of)
+            if (one.row.path.find(word) != one.row.path.npos) { one.says.part = part; break; }
+    }
     return all;
 }
 

@@ -15,6 +15,7 @@ namespace system_diagnostics {
 
 struct DiagnosticsPluginState {
     std::string start;
+    std::shared_ptr<const diag::Codes> standard;            // the standard codes; none: not named
     diag::Codes codes;                                      // the car's; empty: no table was given
     std::unique_ptr<diag::History> history;
     std::unique_ptr<ivx::vehicle::Broker> vehicle;          // reads, and has no token to set; none: no address was given

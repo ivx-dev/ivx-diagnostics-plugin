@@ -1,0 +1,33 @@
+# The failure byte of a code: "C0035-13". What it says of the way in which the part fails, in our own words. 00 says nothing.
+"11": its wire touches the car's metal
+"12": its wire touches the supply
+"13": its wire or plug is open
+"14": its wire is open or touches the car's metal
+"15": its wire is open or touches the supply
+"16": its voltage is too low
+"17": its voltage is too high
+"1C": its voltage is outside what can be right
+"29": its signal makes no sense
+"2F": its signal jumps
+"31": no signal comes from it
+"41": its program or data is damaged
+"45": its program memory is damaged
+"49": something inside it is broken
+"4A": a wrong part is built in
+"51": it has not been programmed
+"54": it has not been calibrated
+"55": it has not been set up
+"62": two of its signals do not agree
+"64": its signal cannot be right
+"71": it is stuck
+"72": it is stuck open
+"73": it is stuck shut
+"77": it does not go where it is told
+"81": what it sends cannot be right
+"87": its message is missing
+"88": its data line is off
+"92": it does not do its work as it should
+"93": it does not work at all
+"96": something inside it is broken
+"97": it is blocked
+"98": it is too hot

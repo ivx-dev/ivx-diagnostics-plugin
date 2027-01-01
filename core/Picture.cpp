@@ -9,6 +9,13 @@ namespace {
 bool has(const std::vector<Fault>& all, std::string_view code, Origin origin) {
     return std::any_of(all.begin(), all.end(), [&](const auto& f) { return f.code == code && f.origin == origin; });
 }
+// The same fault, told by another: one of them may not say how it fails ("C0035-13").
+bool told(const std::vector<Fault>& all, std::string_view code) {
+    const auto stem = [](std::string_view c) { return c.substr(0, c.find('-')); };
+    return std::any_of(all.begin(), all.end(), [&](const auto& f) {
+        return f.origin == Origin::Car && stem(f.code) == stem(code) && (f.code == code || f.code.size() == stem(code).size() || code.size() == stem(code).size());
+    });
+}
 // Worse first. What nobody can explain stands before a mere note: it may be anything.
 auto order(const Fault& f) {
     const auto weight = f.entry ? f.entry->weight : Weight::Unknown;
@@ -45,8 +52,10 @@ Picture picture(const Codes& codes, const Answer& car, const Answer& unit, const
             if (one.wrong(read[i]->value, codes)) out.faults.push_back({codeOf(one.row.path), Origin::Signal, "", Status::Present, &one.says});
             continue;
         }
+        // The car's provider gives its codes to KUKSA: with that list heard, the control units are heard.
+        if (out.car == Heard::No && one.row.path == "Vehicle.Diagnostics.DTCList") out.car = Heard::Yes;
         for (const auto& code : read[i]->list)  // the service says more of the same code
-            if (!code.empty() && !has(out.faults, code, Origin::Car) && !has(out.faults, code, Origin::Signal))
+            if (!code.empty() && !told(out.faults, code) && !has(out.faults, code, Origin::Signal))
                 out.faults.push_back({code.substr(0, 63), Origin::Signal, codeOf(one.row.path), Status::Present, codes.find(code)});
     }
     out.signals = !known ? Heard::No : known == all.size() ? Heard::Yes : Heard::Partly;
@@ -59,7 +68,7 @@ Picture picture(const Codes& codes, const Answer& car, const Answer& unit, const
         }
     }
     const bool now = out.more || std::any_of(out.faults.begin(), out.faults.end(), [](const auto& f) { return f.status != Status::Stored; });
-    out.verdict = now ? Picture::Verdict::SomethingWrong : car.heard == Heard::Yes ? Picture::Verdict::NothingReported : Picture::Verdict::NotKnown;
+    out.verdict = now ? Picture::Verdict::SomethingWrong : out.car == Heard::Yes ? Picture::Verdict::NothingReported : Picture::Verdict::NotKnown;
     for (auto f : unit.faults) {
         f.origin = Origin::Unit;  // no fault of the car, and no word of the car's table
         out.faults.push_back(std::move(f));

@@ -36,7 +36,8 @@ What it holds to:
 
 | Environment | |
 |---|---|
-| `IVX_DIAGNOSTICS_CODES` | the car's table; none: no code can be explained |
+| `IVX_DIAGNOSTICS_CODES` | the car's own table; none: only the standard codes can be explained |
+| `IVX_DIAGNOSTICS_STANDARD` | the table of the standard codes (`codes/standard.json`); none: only the car's own |
 | `IVX_VEHICLE_BROKER`, `_CA`, `_NAME`, `_TOKEN` | the Databroker, with a token that reads the paths of `core/Signals.cpp` and nothing else (ivx-hmi `vehicle/README.md`) |
 | `IVX_VEHICLE_KIND` | `vehicle` in a car; anything else: its signals are a simulated car's |
 

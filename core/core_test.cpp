@@ -51,7 +51,7 @@ void codes(const std::string& standin) {
     CHECK(made.worn("PadWear") == 90.f && !some.worn("PadWear"));
     wrong.clear();
     CHECK(!Codes::read(R"({"form":1,"car":"c","worn":{"PadWear":0,"Tyre":3,"ClutchWear":"much"},"codes":{}})", &wrong).worn("ClutchWear") && wrong.size() == 3);
-    for (const char* bad : {"", "[]", "{", R"({"form":2,"car":"c","codes":{}})", R"({"form":1,"car":"c"})", R"({"form":1,"codes":{}})"}) {
+    for (const char* bad : {"", "[]", "{", R"({"form":3,"car":"c","codes":{}})", R"({"form":1,"car":"c"})", R"({"form":1,"codes":{}})"}) {
         wrong.clear();
         CHECK(Codes::read(bad, &wrong).size() == 0 && !wrong.empty());
     }
@@ -99,6 +99,17 @@ void pictures(const Codes& table) {
     CHECK(!p.faults[3].entry);
 
     CHECK(picture(Codes{}, {}, {}, read).faults.size() == 1);  // nobody has said how much wear is too much: the oil alone
+
+    // A car whose codes come by KUKSA alone: an empty list is heard, one that is not there is not.
+    auto kuksa = nothing();
+    CHECK(picture(table, {}, {}, kuksa).verdict == V::NotKnown);
+    kuksa[at("Vehicle.Diagnostics.DTCList")] = ivx::vehicle::Reading{};
+    CHECK(picture(table, {}, {}, kuksa).verdict == V::NothingReported && picture(table, {}, {}, kuksa).car == Heard::Yes);
+    kuksa[at("Vehicle.Diagnostics.DTCList")]->list = {"X0202-13", "X0303"};
+    p = picture(table, {}, {}, kuksa);
+    CHECK(p.verdict == V::SomethingWrong && p.faults.size() == 2 && p.faults[0].entry && p.faults[0].status == Status::Present);
+    CHECK(picture(table, heard({fault("X0202", "brakes")}), {}, kuksa).faults.size() == 2);        // the service does not say how it fails
+    CHECK(picture(table, heard({fault("X0202-31", "brakes")}), {}, kuksa).faults.size() == 3);     // and this one fails in another way
 
     // The same code by both ways is one fault; what the car counts beyond the list is said.
     ivx::vehicle::Reading list{};
@@ -226,15 +237,49 @@ void scope(const std::string& file) {
     std::puts("PASS its token reads what it reads, and nothing else");
 }
 
+void standard(const std::string& file) {
+    std::vector<std::string> wrong;
+    auto table = std::make_shared<Codes>(Codes::read(content(file), &wrong));
+    for (const auto& one : wrong) std::printf("%s\n", one.c_str());
+    CHECK(wrong.empty() && table->size() > 9000);
+    const auto misfire = table->find("P0302");
+    CHECK(misfire && misfire->title.find("isfire") != std::string::npos && misfire->part == "engine" && misfire->drive == Drive::Carefully);
+    CHECK(misfire->lookUp.rfind("P0302 ", 0) == 0 && table->find("P0302-00") == misfire);
+    // what is dangerous says stop, and a sensor of it does not; "not warm enough" is not "too hot"
+    CHECK(table->find("P0524")->drive == Drive::Stop && table->find("P0217")->drive == Drive::Stop && table->find("P0AA6")->drive == Drive::Stop);
+    CHECK(table->find("P0522")->drive == Drive::Carefully && table->find("P0125")->drive == Drive::Carefully && table->find("C0044")->drive == Drive::Carefully);
+    CHECK(table->find("U0121")->part == "brakes" && table->find("P0442")->drive == Drive::On);
+    CHECK(table->failure("C0035-13") == "its wire or plug is open" && table->failure("C0035").empty() && table->failure("C0035-F0").empty());
+    for (const char* code : {"P1234", "P3012", "C1234", "B2A00", "U1000", "C3000"}) CHECK(Codes::makersOwn(code) && !table->find(code));
+    for (const char* code : {"P0302", "P2563", "P3400", "U3003", "X0101", "P1"}) CHECK(!Codes::makersOwn(code));
+
+    wrong.clear();
+    auto own = Codes::read(R"({"form":1,"car":"c","codes":{"P0524":{"title":"Oil","words":"It is its own.","drive":"on","weight":"note"},
+        "P0442":{"title":"Cap","drive":"carefully"},"P1234":{"title":"Its maker's","drive":"on"}}})", &wrong);
+    CHECK(wrong.empty() && own.find("P0524")->drive == Drive::On && !own.find("P0302"));     // the control: alone it may say so
+    own = Codes::read(R"({"form":1,"car":"c","codes":{"P0524":{"title":"Oil","words":"It is its own.","drive":"on","weight":"note"},
+        "P0442":{"title":"Cap","drive":"carefully"},"P1234":{"title":"Its maker's","drive":"on"}}})", &wrong);
+    own.over(table);
+    const auto oil = own.find("P0524");
+    CHECK(oil->title == "Oil" && oil->words == "It is its own." && oil->drive == Drive::Stop && oil->weight == Weight::Now && oil->part == "oil");
+    CHECK(own.find("P0442")->drive == Drive::Carefully && own.find("P1234")->drive == Drive::On && own.find("P0302")->title == misfire->title);
+    CHECK(own.failure("P0302-13") == "its wire or plug is open");
+    wrong.clear();
+    const auto bad = Codes::read(R"({"form":2,"car":"c","groups":{"a":{"part":"oil","words":"w"},"b":{"part":"wing"}},"codes":{"P0001":["t","a"],"P0002":["t","b"],"P0003":["t"]}})", &wrong);
+    CHECK(wrong.size() == 3 && bad.size() == 1);
+    std::puts("PASS the standard codes: explained by group, never milder in a car's own table, a maker's own stays unknown");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
-    CHECK(argc == 3);
+    CHECK(argc == 4);
     scope(argv[2]);
     codes(argv[1]);
     std::vector<std::string> wrong;
     const auto table = Codes::read(content(argv[1]), &wrong);
     pictures(table);
     histories(table);
+    standard(argv[3]);
     return 0;
 }
