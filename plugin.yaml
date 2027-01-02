@@ -1,6 +1,6 @@
 name: diagnostics
 id: 23                      # ivx manifests/addresses.yaml
-version: 0.2.3
+version: 0.2.4
 category: management/devices
 description: what the car says is wrong with it, in plain words, and what was wrong before
 avatar: avatar.webp
