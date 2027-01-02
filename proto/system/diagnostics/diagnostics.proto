@@ -74,6 +74,7 @@ message DiagnosticsFault {
     string thing = 9;
     string place = 10;
     string since = 11;
+    string part = 12;
 }
 
 message DiagnosticsState {

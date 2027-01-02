@@ -24,6 +24,12 @@ int main(int argc, char** argv) {
     const auto call = [&](const QString& what) { return QJsonDocument::fromJson(rig.core->ask("call diagnostics " + what).toUtf8()).object(); };
     const auto episodes = [&](const char* code) { return call(QString(R"(history {"code":"%1"})").arg(code))["episodes"].toArray(); };
 
+    const auto part = [&](const char* code) {  // the system of the car that the state names with a fault
+        for (const auto& one : state()["faults"].toArray())
+            if (one.toObject()["code"] == code) return one.toObject()["part"].toString();
+        return QString("no such fault");
+    };
+
     constexpr int Late = 40000;  // ms: who did not answer is asked again after up to 30 s
 
     // ---- What is not known is not "nothing".
@@ -43,6 +49,7 @@ int main(int argc, char** argv) {
     // ---- Planted faults of the service.
     CHECK(says("car", "fault X0202 brakes present\nfault X0303 climate stored\nfault Z9999-07 gearbox pending\nframe X0202 brakes speed 43 km/h\nframe X0202 brakes road_side left\n"));
     CHECK(becomes("something wrong", 3) && card("The left front wheel's speed sensor gives no signal, and 1 more"));
+    CHECK(part("X0202") == "braking" && part("X0303") == "comfort_function" && part("Z9999-07") == "vehicle_system");  // nobody knows the last one
     CHECK(rig.show(d, "full") && rig.core->says("diagnostics", "diagnostics.fault.X0202/brakes", "The left front wheel's speed sensor gives no signal|Drive on carefully"));
     CHECK(rig.core->says("diagnostics", "diagnostics.fault.Z9999-07/gearbox", "Fault Z9999-07: not in this car's table|Not known whether to drive on"));
     CHECK(rig.core->says("diagnostics", "diagnostics.fault.X0303/climate", "The cabin air filter is full|over, only remembered"));
@@ -66,8 +73,11 @@ int main(int argc, char** argv) {
     auto all = state()["faults"].toArray();
     CHECK(all[0].toObject()["title"] == "Engine oil low" || all[0].toObject()["code"] == "X0101");
     CHECK(all[6].toObject()["origin"] == "this unit" && all[6].toObject()["explained"] == false && all[5].toObject()["status"] == "stored");
+    CHECK(part("X0101") == "braking" && part("X0202") == "braking" && part("Body.Lights.Brake.IsDefect") == "lamps" && part("Powertrain.CombustionEngine.EngineOil.Level") == "lubrication");
+    CHECK(part("Z9999-07") == "vehicle_system" && part("nina_car_core") == "vehicle_system");  // it names none of the car's; whose it is, origin says
     CHECK(rig.show(d, "full") && rig.core->says("diagnostics", "diagnostics.ours.nina_car_core/supervisor", "Fault nina_car_core|this screen's software, not the car"));
     CHECK(call(R"(explain {"code":"Body.Lights.Brake.IsDefect"})")["words"].toString().startsWith("Others see the car less well"));
+    CHECK(call(R"(explain {"code":"Body.Lights.Brake.IsDefect"})")["fault"].toObject()["part"] == "lamps");
     std::puts("PASS DG-03 lamps, oil and codes that the car says by its signals; a code said twice is one; ours stands apart");
 
     // ---- What was before.
@@ -77,6 +87,7 @@ int main(int argc, char** argv) {
     car.reset();
     CHECK(Rig::wait([&] { return state()["car"] == "not heard"; }, 15000));
     CHECK(state()["verdict"] == "something wrong" && rig.core->says("diagnostics", "diagnostics.fault.Z9999-07/gearbox", "Fault Z9999-07: not in this car's table|so when it was last heard; not known now"));
+    CHECK(part("X0202") == "braking" && part("Body.Lights.Brake.IsDefect") == "lamps");  // silence takes no system away
     CHECK(!episodes("X0202").isEmpty() && episodes("X0202")[0].toObject()["went"] == "");  // silence is no end
     CHECK(rig.kill(d) && Rig::wait([&] { return state()["signals"] == "partly"; }));
     CHECK(episodes("Body.Lights.Brake.IsDefect").size() == 1 && episodes("Z9999-07").size() == 1 && episodes("Z9999-07")[0].toObject()["still"] == false);

@@ -9,6 +9,7 @@
 # IVX_HMI: the checkout. It gets a copy of these files, so it has to be one that cannot push:
 #   git clone https://github.com/ivx-dev/ivx-hmi X && git -C X remote set-url --push origin none
 # IVX_MANUAL: a checkout of ivx-manual-plugin, for //tests/node-plugin:diagnostics_manual_test. The test gets that plugin whole.
+# IVX_CAR_FAULTS: interfaces/car/car_faults.yaml of a checkout of nina-narratives; test then compares codes/systems.json with it.
 # generate needs THEIA_ROOT and its `artheia` on PATH, as ivx-hmi's plugins/generate does.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -54,7 +55,7 @@ generate)
     ;;
 test)
     "$here/tools/check-manual"
-    (cd "$here" && python3 -I tests/words_test.py qml/*.qml core/Signals.cpp core/Picture.cpp apps/*/impl/*.cc codes/standin.json)
+    (cd "$here" && python3 -I tests/words_test.py qml/*.qml core/Signals.cpp core/Picture.cpp apps/*/impl/*.cc codes/standin.json && python3 -I tests/systems_test.py)
     python3 -I "$hmi/tests/catalog/lint.py" --plugin "$here"
     [ $# -gt 0 ] || set -- //tests/node-plugin:diagnostics_test //tests/node-plugin:diagnostics_faults_test @diagnostics//core/...
     run test --lockfile_mode=update --jobs="${JOBS:-3}" --test_output=errors "$@"

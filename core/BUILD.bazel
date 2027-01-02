@@ -16,10 +16,10 @@ cc_test(
     name = "core_test",
     size = "small",
     srcs = ["core_test.cpp"],
-    args = ["$(rootpath //codes:standin.json)", "$(rootpath //yocto:scope)", "$(rootpath //codes:standard.json)"],
+    args = ["$(rootpath //codes:standin.json)", "$(rootpath //yocto:scope)", "$(rootpath //codes:standard.json)", "$(rootpath //codes:systems.json)"],
     copts = ["-std=c++20", "-Wall", "-Wextra", "-Wno-missing-field-initializers"],
-    data = ["//codes:standard.json", "//codes:standin.json", "//yocto:scope"],
-    deps = [":core"],
+    data = ["//codes:standard.json", "//codes:standin.json", "//codes:systems.json", "//yocto:scope"],
+    deps = [":core", "@nlohmann_json//:json"],
 )
 
 cc_test(

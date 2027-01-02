@@ -1,6 +1,8 @@
 // The plugin's own thinking: the table of codes, what the car's signals mean, the picture of all sources, and the history.
 #include "Picture.h"
 
+#include <nlohmann/json.hpp>
+
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -248,7 +250,7 @@ void standard(const std::string& file) {
     // what is dangerous says stop, and a sensor of it does not; "not warm enough" is not "too hot"
     CHECK(table->find("P0524")->drive == Drive::Stop && table->find("P0217")->drive == Drive::Stop && table->find("P0AA6")->drive == Drive::Stop);
     CHECK(table->find("P0522")->drive == Drive::Carefully && table->find("P0125")->drive == Drive::Carefully && table->find("C0044")->drive == Drive::Carefully);
-    CHECK(table->find("U0121")->part == "brakes" && table->find("P0442")->drive == Drive::On);
+    CHECK(table->find("U0121")->part == "braking" && table->find("P0442")->drive == Drive::On);
     CHECK(table->failure("C0035-13") == "its wire or plug is open" && table->failure("C0035").empty() && table->failure("C0035-F0").empty());
     for (const char* code : {"P1234", "P3012", "C1234", "B2A00", "U1000", "C3000"}) CHECK(Codes::makersOwn(code) && !table->find(code));
     for (const char* code : {"P0302", "P2563", "P3400", "U3003", "X0101", "P1"}) CHECK(!Codes::makersOwn(code));
@@ -261,19 +263,88 @@ void standard(const std::string& file) {
         "P0442":{"title":"Cap","drive":"carefully"},"P1234":{"title":"Its maker's","drive":"on"}}})", &wrong);
     own.over(table);
     const auto oil = own.find("P0524");
-    CHECK(oil->title == "Oil" && oil->words == "It is its own." && oil->drive == Drive::Stop && oil->weight == Weight::Now && oil->part == "oil");
+    CHECK(oil->title == "Oil" && oil->words == "It is its own." && oil->drive == Drive::Stop && oil->weight == Weight::Now && oil->part == "lubrication");
     CHECK(own.find("P0442")->drive == Drive::Carefully && own.find("P1234")->drive == Drive::On && own.find("P0302")->title == misfire->title);
     CHECK(own.failure("P0302-13") == "its wire or plug is open");
     wrong.clear();
-    const auto bad = Codes::read(R"({"form":2,"car":"c","groups":{"a":{"part":"oil","words":"w"},"b":{"part":"wing"}},"codes":{"P0001":["t","a"],"P0002":["t","b"],"P0003":["t"]}})", &wrong);
+    const auto bad = Codes::read(R"({"form":2,"car":"c","groups":{"a":{"part":"lubrication","words":"w"},"b":{"part":"wing"}},"codes":{"P0001":["t","a"],"P0002":["t","b"],"P0003":["t"]}})", &wrong);
     CHECK(wrong.size() == 3 && bad.size() == 1);
     std::puts("PASS the standard codes: explained by group, never milder in a car's own table, a maker's own stays unknown");
+}
+
+// Each fault has a system of the car, in the words of Nina's contract (codes/systems.json).
+void systems(const std::string& file, const std::string& standardFile, const Codes& standin) {
+    const auto contract = nlohmann::json::parse(content(file));
+    const auto all = contract["systems"].get<std::set<std::string>>();
+    const auto takes = [](const std::string& part) {
+        std::vector<std::string> wrong;
+        return Codes::read(R"({"form":1,"car":"c","codes":{"A1":{"title":"t","part":")" + part + R"("}}})", &wrong).size() == 1;
+    };
+    for (const auto& one : all) CHECK(takes(one));
+    for (const auto& group : contract["groups"]) CHECK(!takes(group));     // a group of systems is none
+    for (const char* other : {"brakes", "other", "", "Braking"}) CHECK(!takes(other));
+    CHECK(contract["unknown"] == NoSystem);
+
+    std::vector<std::string> wrong;
+    auto table = std::make_shared<Codes>(Codes::read(content(standardFile), &wrong));
+    const auto of = [](const Codes& codes, const char* code) { return systemOf(Fault{code, Origin::Car, "", Status::Present, codes.find(code)}); };
+    std::set<std::string> met;
+    const std::pair<const char*, const char*> some[] = {
+        {"C0044", "braking"}, {"U0131", "steering"}, {"C0077", "wheels"}, {"B0001", "restraint"}, {"P0AA6", "traction_battery"}, {"P0302", "engine"}, {"P0217", "engine_cooling"},
+        {"P0524", "lubrication"}, {"P0700", "transmission"}, {"P0171", "fuel_supply"}, {"P0420", "exhaust"}, {"P0562", "charging"},
+        {"B0831", "lamps"}, {"B0100", "driver_assistance"}, {"B0150", "comfort_function"}, {"U0001", "vehicle_network"}, {"P0318", "vehicle_system"}, {"B1000", "vehicle_system"}, {"Z9999", "vehicle_system"}, {"", "vehicle_system"}};
+    for (const auto& [code, system] : some) {
+        if (of(*table, code) != system) std::fprintf(stderr, "%s is of %s\n", code, of(*table, code).c_str());
+        CHECK(of(*table, code) == system);
+    }
+    // and every code of every group, by the table itself
+    const auto raw = nlohmann::json::parse(content(standardFile));
+    std::set<std::string> groups;
+    for (const auto& [code, is] : raw["codes"].items()) {
+        const auto group = is[1].get<std::string>(), system = of(*table, code.c_str());
+        CHECK(system == raw["groups"][group]["part"] && all.count(system));
+        groups.insert(group), met.insert(system);
+    }
+    CHECK(groups.size() == raw["groups"].size() && met == all);
+
+    // The car's own signals, and the stand-in's table.
+    for (const auto& one : signals()) CHECK(all.count(one.says.part));
+    const auto signal = [](const char* code) { return systemOf(Fault{code, Origin::Signal, "", Status::Present, ofSignal(code)}); };
+    CHECK(signal("Body.Lights.Brake.IsDefect") == "lamps" && signal("Chassis.Axle.Row1.Wheel.Left.Brake.PadWear") == "braking" && signal("ADAS.ESC.IsError") == "braking");
+    CHECK(signal("ADAS.CruiseControl.IsError") == "driver_assistance" && signal("Powertrain.Transmission.ClutchWear") == "transmission");
+    CHECK(signal("Powertrain.CombustionEngine.EngineOil.Level") == "lubrication" && signal("Powertrain.ElectricMotor.EngineCoolant.Level") == "engine_cooling");
+    CHECK(signal("IsBrokenDown") == "vehicle_system" && signal("Service.IsServiceDue") == "vehicle_system");
+    CHECK(of(standin, "X0101") == "braking" && of(standin, "X0202-13") == "braking" && of(standin, "X0303") == "comfort_function" && of(standin, "X0404") == "comfort_function");
+
+    // A car's own table: its own word first, then the standard's, then none that anybody could name.
+    wrong.clear();
+    auto own = Codes::read(R"({"form":1,"car":"c","codes":{"P0524":{"title":"Oil"},"P0302":{"title":"Coil","part":"charging"},"P1234":{"title":"Its maker's"},
+        "P1235":{"title":"Its maker's","part":"wheels"}}})", &wrong);
+    own.over(table);
+    CHECK(wrong.empty() && of(own, "P0524") == "lubrication" && of(own, "P0302") == "charging" && of(own, "P1234") == "vehicle_system" && of(own, "P1235") == "wheels");
+
+    // The picture carries it through a change, and through a source that falls silent.
+    auto read = nothing();
+    read[at("Vehicle.Body.Lights.Brake.IsDefect")] = value(1);
+    auto p = picture(own, heard({fault("P1235", "x"), fault("Z9999", "y")}), heard({fault("nina", "supervisor")}), read);
+    std::map<std::string, std::string> is;
+    for (const auto& f : p.faults) is[f.code] = systemOf(f);
+    CHECK((is == std::map<std::string, std::string>{{"P1235", "wheels"}, {"Z9999", "vehicle_system"}, {"nina", "vehicle_system"}, {"Body.Lights.Brake.IsDefect", "lamps"}}));
+    History h("", 1, [](const std::string&) {});
+    h.look(p.faults, p.gone, 10, "", {});
+    p = picture(own, {}, {}, nothing());
+    h.look(p.faults, p.gone, 20, "", {});
+    addLastHeard(p, h, own);
+    is.clear();
+    for (const auto& f : p.faults) if (f.status == Status::LastHeard) is[f.code] = systemOf(f);
+    CHECK(is["P1235"] == "wheels" && is["Body.Lights.Brake.IsDefect"] == "lamps" && is["Z9999"] == "vehicle_system");
+    std::puts("PASS the systems: each fault has one of the contract's, a code that nobody knows is of none that could be named, and no group is taken");
 }
 
 }  // namespace
 
 int main(int argc, char** argv) {
-    CHECK(argc == 4);
+    CHECK(argc == 5);
     scope(argv[2]);
     codes(argv[1]);
     std::vector<std::string> wrong;
@@ -281,5 +352,6 @@ int main(int argc, char** argv) {
     pictures(table);
     histories(table);
     standard(argv[3]);
+    systems(argv[4], argv[3], table);
     return 0;
 }

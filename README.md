@@ -13,7 +13,7 @@ Definition: IVX-VEH-002 5.11, work on s-a5ed9b30.
 | `system/diagnostics/` | the model: state, `Now`, `Explain`, `History`, which read, and `Open`, which one the view shows |
 | `system/diagnostic_source/` | the port to whoever reads faults, instance 0 the car's units, 1 our own unit. A proposal to Theia, which has no such service yet; until then `standin/` answers, and in a car nobody (ivx's ledger gives out instance 0 alone). Who does not answer is asked ever more rarely, up to every 30 s (`core/Asker.h`) |
 | `core/` | what it thinks, in plain C++: the table of codes, the car's signals and what they mean, the picture of all sources, the history |
-| `codes/` | the standard codes, the forms of a table of codes, and a made-up table for the stand-in |
+| `codes/` | the standard codes, the forms of a table of codes, a made-up table for the stand-in, and the systems of the car (`systems.json`) |
 | `apps/*/impl/`, `qml/` | the process and the view. `apps/*/lib`, `apps/*/main`, `proto/`, `config/`, `standin/lib` are generated |
 | `nina/` | her tools and her prompt |
 | `proto/system/car_manual/` | the manual's messages, a copy of ivx-manual-plugin's. `tools/rig test` fetches those at its head and fails when they differ |
@@ -32,6 +32,8 @@ What it holds to:
   the one that is open and what was before (`Full.qml`). Which one is open is in the state (`Open`), and in neither face.
 - To somebody who noticed something a caution comes first, whatever the list says: it is in every answer
   (`say_first_if_something_was_noticed`), so that it is not left to her model.
+- Each fault in the state names the system of the car that it belongs to (`part`), in the words of Nina's contract, so that her rules can reason
+  over systems and never over codes. Where nobody can say which, it is `vehicle_system`. The view shows no such word.
 - What our own unit has is kept apart and never called the car's.
 - What a stand-in or a simulated vehicle says is said to be made up.
 
@@ -50,6 +52,7 @@ What needs all processes runs inside a checkout of ivx-hmi:
     IVX_HMI=/a/checkout/that/cannot/push tools/rig test       # the general check and planted faults, with all processes
     IVX_HMI=... tools/rig test @diagnostics//core/...         # the thinking alone
     IVX_HMI=... IVX_MANUAL=/a/checkout/of/ivx-manual-plugin tools/rig test //tests/node-plugin:diagnostics_manual_test
+    IVX_HMI=... IVX_CAR_FAULTS=/a/checkout/of/nina-narratives/interfaces/car/car_faults.yaml tools/rig test      # and the systems of the car beside her contract
     IVX_HMI=... tools/rig run scripts/with-nina diagnostics   # with the real Nina
     IVX_HMI=... tools/rig generate                            # after a change of system/
 

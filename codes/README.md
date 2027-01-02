@@ -6,7 +6,7 @@ What a car's fault codes mean is data, one file for each car, and the owner's to
 
 ```json
 {"form": 1, "car": "which car", "worn": {"PadWear": 85},
- "codes": {"X0202": {"title": "...", "words": "...", "advice": "...", "weight": "parked", "drive": "carefully", "thing": "wheel", "place": "front left"}}}
+ "codes": {"X0202": {"title": "...", "words": "...", "advice": "...", "weight": "parked", "drive": "carefully", "part": "braking", "thing": "wheel", "place": "front left"}}}
 ```
 
 | | |
@@ -18,6 +18,7 @@ What a car's fault codes mean is data, one file for each car, and the owner's to
 | `weight` | `now`: tell at once; `parked`: tell when the car stands; `note`: worth knowing. Left out: not known |
 | `drive` | `on`, `carefully`, or `stop`: do not drive on. Left out: not known, and it is said so, never taken for a yes |
 | `manual` | what to look for in the car's manual, in a manual's words: a warning light by its name and look ("ABS light, yellow"). Up to 199 bytes. Left out: the title |
+| `part` | the system of the car that the code belongs to, one of `systems` in `systems.json`, for Nina's rules; see below. Left out: the standard code's, and for any other code `vehicle_system` |
 | `thing`, `place` | the thing of the car, by the ontology's word, and where. Left out: none |
 
     bazel run //core:check-codes -- /path/to/table.json     # every line that would not be taken
@@ -33,9 +34,20 @@ first; but a code that both have is never told as milder than here. It is made, 
     python3 codes/make.py OBDEX-CHECKOUT --show     # which codes each group has
 
 Its form is 2: a code has a title and a group, `"P0302": ["Cylinder 2 Misfire Detected", "misfire"]`, and the group has the rest: `words`, `advice`, `weight`,
-`drive`, `part` (which part of the car, for Nina's rules) and `look_up` (what to search the web for; the code is put before it). `failures` says what the byte
+`drive`, `part` (which system of the car) and `look_up` (what to search the web for; the code is put before it). `failures` says what the byte
 after the dash means. **`groups.yaml` is what a person reads and mends**: our own words, for somebody who drives and repairs nothing. A group says `stop` only
 where driving on is dangerous or destroys the car; a sensor of such a part is not the danger itself and says `carefully`; no group of the brakes, the
 steering, the airbags, the high voltage or the oil says `on`.
 
-`part` and `look_up` may stand in a car's own table too.
+`look_up` may stand in a car's own table too.
+
+## The systems of the car
+
+`systems.json` has the words that `part` may be. They are Nina's: her contract `car_faults` (`interfaces/car/car_faults.yaml` of nina-narratives)
+names them, her rules reason over them, and this is a copy. `tests/systems_test.py` compares the two when `IVX_CAR_FAULTS` names that file, and says
+that it did not when it does not. `make.py` and the plugin take no other word.
+
+**A maker's pack, or a car's own table, names its parts in these words and no others**: `braking`, not "brakes" or the maker's name for a unit. An
+entry with another word is left out whole, as any wrong one, so try a pack with `check-codes` before it ships. A code of no system in the list is
+`vehicle_system`, said or left out: never the nearest one. `vehicle_control` and `power_unit` are her groups of systems and stand for no code: a
+fault of the brakes is `braking`, and her rules know what that belongs to.

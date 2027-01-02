@@ -18,7 +18,7 @@ QString word(DiagnosticsDrive d) { return d == DIAG_STOP_SAFELY ? "stop" : d == 
 QVariantMap map(const system_diagnostics_DiagnosticsFault& f) {
     const auto text = [](const char* s) { return QString::fromUtf8(s); };
     return {{"code", text(f.code)}, {"origin", word(f.origin)}, {"by", text(f.said_by)}, {"status", word(f.status)}, {"explained", f.explained},
-            {"title", text(f.title)}, {"weight", word(f.weight)}, {"drive", word(f.drive)}, {"place", text(f.place)}, {"since", text(f.since)}};
+            {"title", text(f.title)}, {"weight", word(f.weight)}, {"drive", word(f.drive)}, {"part", text(f.part)}, {"place", text(f.place)}, {"since", text(f.since)}};
 }
 
 template <class M> bool code(M& m, const ivx::ViewCall& call) {

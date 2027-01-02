@@ -24,8 +24,9 @@ template <class E, size_t N> bool word(const json& is, const char* const (&names
     return true;
 }
 constexpr const char* Worn[] = {"PadWear", "ClutchWear", "WiperWear"};
-constexpr const char* Parts[] = {"brakes", "steering", "tyres", "airbags", "high_voltage", "engine", "cooling", "oil", "gearbox", "fuel", "exhaust",
-                                 "charging", "lights", "driver_help", "comfort", "network", "other"};  // as her rules have them
+constexpr const char* Parts[] = {  // codes/systems.json, which has them from Nina's contract; core_test compares
+    NoSystem, "braking", "steering", "wheels", "restraint", "traction_battery", "engine", "engine_cooling", "lubrication", "transmission",
+    "fuel_supply", "exhaust", "charging", "lamps", "driver_assistance", "comfort_function", "vehicle_network"};
 constexpr const char* Weights[] = {"note", "parked", "now"};
 constexpr const char* Drives[] = {"on", "carefully", "stop"};
 
@@ -38,7 +39,7 @@ std::string entry(const json& is, Entry* to, bool group = false) {  // what is w
             to->*(field->to) = value.get<std::string>();
             if ((to->*(field->to)).size() > field->most) return key + " is longer than " + std::to_string(field->most) + " bytes";
         } else if (key == "part") {
-            if (!value.is_string() || std::find(std::begin(Parts), std::end(Parts), value.get<std::string>()) == std::end(Parts)) return "part is none that is known";
+            if (!value.is_string() || std::find(std::begin(Parts), std::end(Parts), value.get<std::string>()) == std::end(Parts)) return "part is no system of the car (codes/systems.json)";
             to->part = value.get<std::string>();
         } else if (group && (key == "weight" || key == "drive") && value == "unknown") {
         } else if (key == "weight") {

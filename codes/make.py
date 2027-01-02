@@ -11,8 +11,8 @@ import yaml
 AT = "143c98abd01df1710f9b55767ae9f1c4079f0a4b"
 HERE = os.path.dirname(os.path.abspath(__file__))
 TITLE, WORDS, ADVICE, LOOK_UP = 79, 399, 239, 119  # the model's messages (system/diagnostics/package.art)
-PARTS = set("brakes steering tyres airbags high_voltage engine cooling oil gearbox fuel exhaust charging lights driver_help comfort network other".split())
-NEVER_ON = {"brakes", "steering", "airbags", "high_voltage", "oil"}
+PARTS = json.load(open(os.path.join(HERE, "systems.json")))["systems"]  # the car's systems in the words of Nina's contract, without its groups
+NEVER_ON = {"braking", "steering", "restraint", "traction_battery", "lubrication"}
 SHORTER = [("Control Circuit Driver Current/Temperature Too High", "Driver Too Hot or Current Too High"), ("Hybrid/EV ", ""), (" Communication With", " Contact With"),
            ("Range/Performance", "Performance"), ("Intermittent/Erratic", "Intermittent"), ("Control Module", "Module"), ("Temperature", "Temp"), ("Insufficient", "Too Little"), ("Electric/Auxiliary", "Auxiliary"), ("Turbocharger/Supercharger", "Turbo"), ("Manifold Absolute Pressure", "Manifold Pressure"),
            (" - Single Sensor or Center", " - Center"), ("Cold Start Fuel", "Cold Start:"), (" Circuit", "")]
@@ -52,10 +52,10 @@ def of(all_groups, code, title):
 
 
 def wrong(table):
-    """What a table may not be, by its own words; also the test's."""
+    """What a table may not be, by its own words; also the test's (tests/systems_test.py)."""
     bad = []
     for name, g in table["groups"].items():
-        if g["part"] not in PARTS: bad.append(f"{name}: no such part: {g['part']}")
+        if g["part"] not in PARTS: bad.append(f"{name}: no system of systems.json: {g['part']}")
         if g["part"] in NEVER_ON and g["drive"] == "on": bad.append(f"{name}: drive on, and it is {g['part']}")
         if g["drive"] == "stop" and g["weight"] != "now": bad.append(f"{name}: stop, and not told at once")
         for key, most in ("words", WORDS), ("advice", ADVICE), ("look_up", LOOK_UP):

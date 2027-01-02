@@ -74,6 +74,7 @@ void fill(system_diagnostics_DiagnosticsFault& m, const diag::Fault& f) {
     m.explained = f.entry != nullptr;
     m.weight = DIAG_WEIGHT_UNKNOWN;
     m.drive = DIAG_DRIVE_UNKNOWN;
+    put(m.part, diag::systemOf(f));
     if (!f.entry) return;
     put(m.title, f.entry->title);
     m.weight = told(f.entry->weight);
@@ -105,7 +106,7 @@ DiagnosticsState state(const DiagnosticsPluginState& s, bool standIn) {
 // Two states that say the same are one: the view and Nina are told of a change only.
 std::string said(const DiagnosticsState& m) {
     std::string out = std::to_string(m.stand_in) + std::to_string(m.verdict) + std::to_string(m.car) + std::to_string(m.car_signals) + std::to_string(m.this_unit) + '|' + std::to_string(m.more);
-    for (size_t i = 0; i < m.fault_count; ++i) out += '|' + std::string(m.fault[i].code) + '/' + m.fault[i].said_by + '/' + std::to_string(m.fault[i].status) + '/' + m.fault[i].since;
+    for (size_t i = 0; i < m.fault_count; ++i) out += '|' + std::string(m.fault[i].code) + '/' + m.fault[i].said_by + '/' + std::to_string(m.fault[i].status) + '/' + m.fault[i].since + '/' + m.fault[i].part;
     return out;
 }
 

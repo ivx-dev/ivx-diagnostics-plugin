@@ -1,1 +1,1 @@
-exports_files(["standard.json", "standin.json"])
+exports_files(["standard.json", "standin.json", "systems.json"])

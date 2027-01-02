@@ -24,7 +24,7 @@ struct Entry {
     Weight weight = Weight::Unknown;
     Drive drive = Drive::Unknown;
     std::string manual;     // what to look for in the car's manual, in a manual's words; empty: the title
-    std::string part;       // of the car, one of Parts (Codes.cpp): what her rules know of a fault beside its weight and drive
+    std::string part;       // the system of the car, one of codes/systems.json: what her rules know of a fault beside its weight and drive. Empty: not said
     std::string lookUp;     // what to search the web for; empty: nobody has said it
 };
 
@@ -36,6 +36,11 @@ struct Fault {
     const Entry* entry = nullptr;   // none: nobody here knows the code
     int64_t since = 0;              // 0: not known
 };
+
+// Of no system that anybody could name: never left out, and never guessed.
+inline constexpr const char* NoSystem = "vehicle_system";
+// The system of the car that a fault belongs to, as the state has it.
+inline std::string systemOf(const Fault& fault) { return fault.entry && !fault.entry->part.empty() ? fault.entry->part : NoSystem; }
 
 // A table of codes: a car's own (form 1), or the standard codes, whose texts belong to groups (form 2). Data, not code
 // (codes/README.md has both forms). What is wrong with it is told line by

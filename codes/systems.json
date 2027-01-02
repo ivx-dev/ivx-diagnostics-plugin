@@ -1,0 +1,7 @@
+{
+  "from": "Nina's contract car_faults, version 1: interfaces/car/car_faults.yaml of nina-narratives, its `family` and `unknown`. A copy: tests/systems_test.py compares the two when IVX_CAR_FAULTS names that file",
+  "systems": ["vehicle_system", "braking", "steering", "wheels", "restraint", "traction_battery", "engine", "engine_cooling", "lubrication", "transmission",
+              "fuel_supply", "exhaust", "charging", "lamps", "driver_assistance", "comfort_function", "vehicle_network"],
+  "unknown": "vehicle_system",
+  "groups": ["vehicle_control", "power_unit"]
+}

@@ -7,23 +7,24 @@
       "title": "The brake booster has too little vacuum",
       "words": "Braking needs much more force than usual.",
       "advice": "Stop where it is safe and do not drive on.",
-      "weight": "now", "drive": "stop", "thing": "brake"
+      "weight": "now", "drive": "stop", "part": "braking", "thing": "brake"
     },
     "X0202": {
       "title": "The left front wheel's speed sensor gives no signal",
       "words": "The car cannot tell how fast this wheel turns, so ABS and stability control help less.",
       "advice": "Drive on carefully and have it looked at soon.",
-      "weight": "parked", "drive": "carefully", "thing": "wheel", "place": "front left", "manual": "ABS light yellow"
+      "weight": "parked", "drive": "carefully", "part": "braking", "thing": "wheel", "place": "front left", "manual": "ABS light yellow"
     },
     "X0303": {
       "title": "The cabin air filter is full",
       "words": "Less air comes into the cabin.",
       "advice": "Have the filter replaced at the next service.",
-      "weight": "note", "drive": "on", "thing": "climate"
+      "weight": "note", "drive": "on", "part": "comfort_function", "thing": "climate"
     },
     "X0404": {
       "title": "The rear window heater has no current",
-      "words": "The rear window stays misted. The table does not say whether to drive on."
+      "words": "The rear window stays misted. The table does not say whether to drive on.",
+      "part": "comfort_function"
     }
   }
 }

@@ -64,6 +64,7 @@ message DiagnosticsFault {
     string thing [max_size:32]  // which thing of the car, and where: "lamp", "front left". Empty: none, or not said
     string place [max_size:32]
     string since [max_size:20]  // the car's clock, "2026-12-25 14:03". Empty: not known
+    string part [max_size:24]   // the system of the car, for her rules: one of codes/systems.json. Never empty: vehicle_system where nobody can say which
 }
 message DiagnosticsState {
     PluginStamp stamp
