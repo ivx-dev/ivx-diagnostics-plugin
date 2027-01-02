@@ -1,0 +1,26 @@
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ivx-dev/ivx-hmi/.github/workflows/plugin.yml@cac147813332f2e9fc5d603cb24692463f94d303  # PIN_IVX_HMI: the check itself, and what the plugin is built with
+    with:
+      plugins: diagnostics
+      prepare: tools/rig run true
+      tests: //tests/node-plugin:diagnostics_test //tests/node-plugin:diagnostics_faults_test @diagnostics//core/...
+      checks: |
+        python3 -I tests/words_test.py qml/*.qml core/Signals.cpp core/Picture.cpp apps/*/impl/*.cc codes/standin.json
+        IVX_CAR_FAULTS=$NINA_CACHE/nina-narratives/interfaces/car/car_faults.yaml python3 -I tests/systems_test.py
+        python3 -I tests/installed_test.py
+      generate: |
+        tools/rig generate
+        git clone -q https://github.com/foerbsnavi/OBDex.git "$RUNNER_TEMP/obdex"
+        git -C "$RUNNER_TEMP/obdex" checkout -q "$(sed -n 's/^AT = "\(.*\)"$/\1/p' codes/make.py)"
+        python3 codes/make.py "$RUNNER_TEMP/obdex"
+      skipped: |
+        `//tests/node-plugin:diagnostics_manual_test` and `tools/check-manual`: they need the plugin of the car's manual beside this one

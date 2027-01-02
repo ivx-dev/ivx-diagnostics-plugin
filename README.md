@@ -57,6 +57,9 @@ What needs all processes runs inside a checkout of ivx-hmi:
     IVX_HMI=... tools/rig run scripts/with-nina diagnostics   # with the real Nina
     IVX_HMI=... tools/rig generate                            # after a change of system/
 
+On every push and pull request GitHub runs `tools/rig test` without the manual against one commit of ivx-hmi, the systems beside Nina's contract, `plugin.yaml`, what Nina reads, and whether the generated files and
+`codes/standard.json` are as made ([the check](.github/workflows/check.yml); each run's summary names what did not run).
+
 `tests/diagnostics_faults.cpp` plants the faults; `standin/standin.cc` has the lines that the stand-in reads.
 
 `yocto/` is a layer for an image with this plugin (packages `ivx-plugin-diagnostics` and, for the emulator,
