@@ -1,7 +1,7 @@
 # The tables of codes
 
 What a car's fault codes mean is data, one file for each car, and the owner's to supply. The process reads the file that
-`IVX_DIAGNOSTICS_CODES` names; without one it knows no code, says the code itself and that nobody here knows its meaning.
+`IVX_DIAGNOSTICS_CODES` names; without one it knows the standard codes alone (below), and of any other says the code itself and that nobody here knows its meaning.
 `standin.json` is made up and for the stand-in car alone.
 
 ```json
