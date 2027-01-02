@@ -89,7 +89,7 @@ std::vector<Signal> make() {
     add("Vehicle.Powertrain.ElectricMotor.EngineCoolant.Level", Kind::Word, 4, low, {"Motor coolant low", "The electric motor can overheat, and the car then gives less power.", "Drive gently and have it looked at soon.", "motor", "", Weight::Parked, Drive::Carefully}, levels);
 
     // Which system of the car, for her rules: the first whose word is in the signal's path.
-    constexpr std::pair<std::string_view, const char*> Of[] = {{"Lights", "lamps"}, {"Wiper", "lamps"}, {"Brake", "braking"}, {"ABS", "braking"}, {"EBD", "braking"}, {"EBA", "braking"},
+    constexpr std::pair<std::string_view, const char*> Of[] = {{"Lights", "lamps"}, {"Wiper", "comfort_function"}, {"Brake", "braking"}, {"ABS", "braking"}, {"EBD", "braking"}, {"EBA", "braking"},
         {"ESC", "braking"}, {"TCS", "braking"}, {"ADAS", "driver_assistance"}, {"ClutchWear", "transmission"}, {"EngineOil", "lubrication"}, {"EngineCoolant", "engine_cooling"}};
     for (auto& one : all) {
         one.says.part = NoSystem;

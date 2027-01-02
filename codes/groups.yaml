@@ -2,25 +2,27 @@
 # titles come from OBDex (data CC0-1.0); nothing here is copied from it or from a standard.
 #
 # A code belongs to the FIRST group whose `match` is found at the beginning of a word of its title (case ignored) and whose `family`,
-# where given, begins it. See what goes where: make.py --show.
+# where given, has its first letter. See what goes where: make.py --show.
 # weight: note, parked (told when the car stands), now. drive: on, carefully, stop; a group without one: nobody can say.
 # part: the system of the car, in the words of Nina's contract (systems.json); vehicle_system where nobody can say which.
-# drive `on` is never given for braking, steering, restraint, traction_battery or lubrication: make.py holds that.
+# A title's word is not enough for it: what a B, C or U code may belong to at all is in make.py (BY_RANGE), which then makes a second group of
+# the same words, as clutch_C.
+# drive `on` is never given for braking, steering, restraint, traction_battery or lubrication, nor in a group lost_...: make.py holds that.
 groups:
   # ── a computer that is not heard ──
-  - {id: lost_brakes, part: braking, match: '(lost communication|invalid data|software incompat).*(brake|abs|anti-?lock|stability|vehicle dynamics)', family: U, weight: now, drive: carefully,
+  - {id: lost_brakes, part: vehicle_network, match: '(lost communication|invalid data|software incompat).*(brake|abs|anti-?lock|stability|vehicle dynamics)', family: U, weight: now, drive: carefully,
      words: "The rest of the car does not hear the brakes' computer. The help against locking and sliding may be off.",
      advice: "Brake early and gently and keep more distance. If the pedal feels different, stop where it is safe. Have it looked at soon.",
      look_up: "lost communication with ABS brake control module causes and repair"}
-  - {id: lost_steering, part: steering, match: '(lost communication|invalid data|software incompat).*steering', family: U, weight: now, drive: carefully,
+  - {id: lost_steering, part: vehicle_network, match: '(lost communication|invalid data|software incompat).*steering', family: U, weight: now, drive: carefully,
      words: "The rest of the car does not hear the steering's computer. The help for the steering may fail.",
      advice: "Hold the wheel firmly and drive slowly. If it becomes heavy, stop where it is safe. Have it looked at soon.",
      look_up: "lost communication with power steering control module causes and repair"}
-  - {id: lost_airbags, part: restraint, match: '(lost communication|invalid data|software incompat).*(restraint|airbag|occupant|belt)', family: U, weight: now, drive: carefully,
+  - {id: lost_airbags, part: vehicle_network, match: '(lost communication|invalid data|software incompat).*(restraint|airbag|occupant|belt)', family: U, weight: now, drive: carefully,
      words: "The rest of the car does not hear the airbags' computer. Airbags may not protect as they should.",
      advice: "Drive only as far as you must, with every belt fastened. Have it looked at soon.",
      look_up: "lost communication with restraints control module causes and repair"}
-  - {id: lost_high_voltage, part: traction_battery, match: '(lost communication|invalid data|software incompat).*(hybrid|battery|drive motor|inverter|\bcharger|high voltage|dc/dc|fuel cell|hydrogen)', family: U, weight: now, drive: carefully,
+  - {id: lost_high_voltage, part: vehicle_network, match: '(lost communication|invalid data|software incompat).*(hybrid|battery|drive motor|inverter|\bcharger|high voltage|dc/dc|fuel cell|hydrogen)', family: U, weight: now, drive: carefully,
      words: "The rest of the car does not hear the computer of the high voltage part. The car may lose power or not start again.",
      advice: "Drive carefully and only as far as you must. Have it looked at soon.",
      look_up: "lost communication with hybrid battery control module causes and repair"}
@@ -53,11 +55,11 @@ groups:
      words: "The car does not read the brake pedal reliably. Brake help, brake lights or cruise control may not work as usual.",
      advice: "Keep more distance and do not use the cruise control. Have it looked at soon.",
      look_up: "brake pedal position sensor or switch fault causes and repair"}
-  - {id: abs, part: braking, match: 'abs\b|anti-?lock|(inlet|outlet) (valve|control)|isolation valve|pump motor ground|brake system malfunction indicator', family: C, weight: now, drive: carefully,
+  - {id: abs, part: braking, match: 'abs\b|anti-?lock|(inlet|outlet) (valve|control)|isolation valve|pump motor ground|brake system malfunction indicator|hydraulic (release|unit)|valve relay|ebcm', family: C, weight: now, drive: carefully,
      words: "The system that keeps the wheels from locking is not fully working. Normal braking stays.",
      advice: "Brake earlier and more gently, above all on a wet or icy road. Have it looked at soon.",
      look_up: "ABS fault causes and repair"}
-  - {id: wheel_speed, part: braking, match: 'wheel speed|tone wheel|(left|right) (front|rear).*(speed|sensor)', family: C, weight: now, drive: carefully,
+  - {id: wheel_speed, part: braking, match: 'wheel speed|tone wheel|(left|right) (front|rear).*(speed|sensor)|loss of speed sensor signal|speed wheel-to-wheel', family: C, weight: now, drive: carefully,
      words: "The car does not get the speed of one wheel. The help against locking and sliding may be off. Normal braking stays.",
      advice: "Brake earlier and take bends slowly. Have the wheel's sensor and its cable looked at soon.",
      look_up: "wheel speed sensor fault causes and repair"}
@@ -94,7 +96,8 @@ groups:
      words: "The car cannot read a tyre's pressure well, or the pressure is not right.",
      advice: "Slow down. Look at the tyres when you stand, and measure their pressure.",
      look_up: "tyre pressure sensor fault causes and repair"}
-  - {id: suspension, part: driver_assistance, match: 'suspension|damp(ing|er)|active roll|ride height|levell?ing', weight: parked, drive: carefully,
+  # Nina's contract has no word for springs and dampers: vehicle_system, and not the nearest one.
+  - {id: suspension, part: vehicle_system, match: 'suspension|damp(ing|er)|active roll|ride height|(?<!headlamp )(?<!headlamp auto-)levell?ing', weight: parked, drive: carefully,
      words: "The springs or dampers that adjust themselves have a fault. The car may sit or lean differently.",
      advice: "Drive slowly, above all in bends and with a load. Have it looked at soon.",
      look_up: "air suspension or adaptive damper fault causes and repair"}
@@ -132,20 +135,20 @@ groups:
      words: "The electric drive or its electronics has a fault. The car may lose power.",
      advice: "Drive carefully and leave the fast lane. Have it looked at soon.",
      look_up: "electric drive motor or inverter fault causes and repair"}
-  - {id: hydrogen_read, part: traction_battery, match: '(hydrogen|fuel cell|cathode|anode|stack|expander|air inlet).*(sensor|communication|data|software)', weight: now, drive: carefully,
+  - {id: hydrogen_read, part: fuel_supply, match: '(hydrogen|fuel cell|cathode|anode|stack|expander|air inlet).*(sensor|communication|data|software)', weight: now, drive: carefully,
      words: "The car cannot read its hydrogen or fuel cell part well. It may lose power.",
      advice: "If you smell burning or hear hissing, stop in the open air and keep away. Otherwise drive carefully to help.",
      look_up: "fuel cell vehicle sensor fault causes"}
-  - {id: hydrogen, part: traction_battery, match: 'hydrogen|fuel cell|cathode|anode|stack', weight: now, drive: stop,
+  - {id: hydrogen, part: fuel_supply, match: 'hydrogen|fuel cell|cathode|anode|stack', weight: now, drive: stop,
      words: "The hydrogen or fuel cell part of the car has a fault.",
      advice: "Stop where it is safe in the open air, switch the car off and keep away from flames. Have it fetched.",
      look_up: "fuel cell vehicle hydrogen system fault causes"}
   # ── engine: what can destroy it ──
-  - {id: oil_read, part: lubrication, match: '(engine |piston cooling )?oil.*(sensor|switch|control|correlation|deteriorated)|engine coolant temperature / engine oil', weight: now, drive: carefully,
+  - {id: oil_read, part: lubrication, match: '(engine |piston cooling )?oil.*(sensor|switch|control|correlation|deteriorated)|engine coolant temperature / engine oil', family: PU, weight: now, drive: carefully,
      words: "The car cannot read or steer the engine's oil well. It may be as it should be, but the car would not notice if it were not.",
      advice: "Look at the oil level when you stand. If the red oil light comes on, stop where it is safe and switch the engine off at once.",
      look_up: "engine oil pressure or level sensor fault causes and repair"}
-  - {id: oil, part: lubrication, match: 'engine oil|oil (pressure|level|pump)|piston cooling', weight: now, drive: stop,
+  - {id: oil, part: lubrication, match: 'engine oil|oil (pressure|level|pump)|piston cooling', family: PU, weight: now, drive: stop,
      words: "The engine's oil is not as it should be: its pressure, level or heat. Without oil an engine breaks within minutes.",
      advice: "Stop where it is safe and switch the engine off. Look at the oil level when it has cooled. If the red oil light is on, do not start it again.",
      look_up: "engine oil pressure or level fault causes and repair"}
@@ -153,77 +156,77 @@ groups:
      words: "The engine or a part of it gets too hot.",
      advice: "Stop where it is safe and switch the engine off. Never open the coolant cap while it is hot.",
      look_up: "engine overheating causes and repair"}
-  - {id: cooling, part: engine_cooling, match: 'coolant|radiator|thermostat|cooling|fan (control|speed|performance|over|under|circuit|position)|^fan|grille|cylinder head', weight: parked, drive: carefully,
+  - {id: cooling, part: engine_cooling, match: 'coolant|radiator|thermostat|cooling|fan (control|speed|performance|over|under|circuit|position)|^fan|grille|cylinder head', family: PU, weight: parked, drive: carefully,
      words: "The cooling of the engine does not work as it should, or the car reads it wrong.",
      advice: "Watch the temperature. If it climbs or a red light comes, stop and switch the engine off.",
      look_up: "engine cooling system fault causes and repair"}
-  - {id: misfire, part: engine, match: 'misfire|combustion|contribution|ion (current|sense)', weight: now, drive: carefully,
+  - {id: misfire, part: engine, match: 'misfire|combustion|contribution|ion (current|sense)', family: PU, weight: now, drive: carefully,
      words: "The engine does not burn its fuel evenly. It may shake or lose power.",
      advice: "Drive gently. If the engine light blinks, stop soon: the catalyst can be destroyed.",
      look_up: "engine misfire causes and repair"}
-  - {id: ignition, part: engine, match: 'ignition ([a-z]\b|coil|control|distributor|timing|switch)|spark|knock|glow plug|cold start', weight: parked, drive: carefully,
+  - {id: ignition, part: engine, match: 'ignition ([a-z]\b|coil|control|distributor|timing|switch)|spark|knock|glow plug|cold start', family: PU, weight: parked, drive: carefully,
      words: "The firing of the engine is not right. It may start badly, shake or lose power.",
      advice: "Drive gently and have it looked at soon.",
      look_up: "ignition or glow plug fault causes and repair"}
-  - {id: engine_timing, part: engine, match: 'camshaft|crankshaft|rocker|valve (timing|lift)|intake valve|exhaust valve|deactivation|timing (reference|belt|chain)|engine position', weight: now, drive: carefully,
+  - {id: engine_timing, part: engine, match: 'camshaft|crankshaft|rocker|valve (timing|lift)|intake valve|exhaust valve|deactivation|timing (reference|belt|chain)|engine position', family: PU, weight: now, drive: carefully,
      words: "The engine's inner timing is not read right or does not fit. It may lose power or stop.",
      advice: "Drive gently and not far. If you hear it rattle, switch it off. Have it looked at soon.",
      look_up: "camshaft or crankshaft timing fault causes and repair"}
-  - {id: throttle, part: engine, match: '(?<!egr )throttle|(?<!clutch )pedal position|accelerator|idle (air|control|speed)|engine idle|torque management|engine (speed|rpm)|kick ?down', weight: now, drive: carefully,
+  - {id: throttle, part: engine, match: '(?<!egr )throttle|(?<!clutch )pedal position|accelerator|idle (air|control|speed)|engine idle|torque management|engine (speed|rpm)|kick ?down', family: PU, weight: now, drive: carefully,
      words: "The car does not read the accelerator or the air flap reliably. It may answer slowly or give little power.",
      advice: "Leave the fast lane and drive gently. Have it looked at soon.",
      look_up: "throttle or accelerator pedal sensor fault causes and repair"}
-  - {id: clutch, part: transmission, match: '(?<!a/c )clutch', weight: parked, drive: carefully,
+  - {id: clutch, part: transmission, match: '(?<!a/c )(?<!a/c compressor )clutch', family: PCU, weight: parked, drive: carefully,
      words: "The clutch does not work or is not read as it should. Gears may change badly.",
      advice: "Drive gently and have it looked at soon.",
      look_up: "clutch fault causes and repair"}
-  - {id: gearbox, part: transmission, match: 'transmission|gear|shift|torque converter|transfer case|4wd|awd|four wheel|park (pawl|lock|neutral)|park/neutral|neutral|reverse|driver mode|stuck in|input.*(turbine|shaft)|output shaft|driveline|differential|axle|rear drive|pressure control solenoid|intermediate shaft|hydraulic (oil|pump|pressure|accumulator)|tcm|economy mode|up and down|unable to|auxiliary fluid', weight: parked, drive: carefully,
+  - {id: gearbox, part: transmission, match: 'transmission|gear|shift|torque converter|transfer case|4wd|awd|four wheel|park (pawl|lock|neutral)|park/neutral|neutral|reverse|driver mode|stuck in|input.*(turbine|shaft)|output shaft|driveline|differential|axle|rear drive|pressure control solenoid|intermediate shaft|hydraulic (oil|pump|pressure|accumulator)|tcm|economy mode|up and down|unable to|auxiliary fluid', family: PCU, weight: parked, drive: carefully,
      words: "The gearbox or the drive to the wheels has a fault. It may change gears badly or stay in one.",
      advice: "Drive gently. If it slips or bangs, stop and have the car fetched. Have it looked at soon.",
      look_up: "automatic transmission fault causes and repair"}
   # ── fuel, air, exhaust ──
-  - {id: fuel_leak, part: fuel_supply, match: 'refuel|fuel.*leak|leak.*fuel|injector leaking', weight: now, drive: carefully,
+  - {id: fuel_leak, part: fuel_supply, match: 'refuel|fuel.*leak|leak.*fuel|injector leaking', family: PU, weight: now, drive: carefully,
      words: "Fuel may be coming out where it should not.",
      advice: "If you smell fuel, stop where it is safe, switch the engine off and keep away from flames.",
      look_up: "fuel leak fault causes and repair"}
-  - {id: evap, part: fuel_supply, match: '\bevap\b|fuel (cap|fill)|vapou?r\b', weight: note, drive: "on",
+  - {id: evap, part: fuel_supply, match: '\bevap\b|fuel (cap|fill)|vapou?r\b', family: PU, weight: note, drive: "on",
      words: "Vapour may escape from the fuel tank. Often its cap is only not closed well.",
      advice: "Close the fuel cap firmly. If the light stays for some days, have it looked at.",
      look_up: "EVAP system leak fuel cap causes and repair"}
-  - {id: fuel_level, part: fuel_supply, match: 'fuel (level|composition|temperature)|water in', weight: note, drive: carefully,
+  - {id: fuel_level, part: fuel_supply, match: 'fuel (level|composition|temperature)|water in', family: PU, weight: note, drive: carefully,
      words: "The car does not read its fuel or the tank right. The range it shows may be wrong.",
      advice: "Fill up early and do not trust the range. Have it looked at soon.",
      look_up: "fuel level or fuel quality sensor fault causes and repair"}
-  - {id: fuel_supply, part: fuel_supply, match: 'fuel|injector|injection|air/fuel|closed loop|system too (lean|rich)|o2 sensor.*(lean|rich)', weight: parked, drive: carefully,
+  - {id: fuel_supply, part: fuel_supply, match: 'fuel|injector|injection|air/fuel|closed loop|system too (lean|rich)|o2 sensor.*(lean|rich)', family: PU, weight: parked, drive: carefully,
      words: "The engine does not get its fuel as it should. It may lose power, shake or use more.",
      advice: "Drive gently and have it looked at soon.",
      look_up: "fuel supply or injector fault causes and repair"}
-  - {id: particulate, part: exhaust, match: 'particulate|regeneration|aftertreatment', weight: parked, drive: carefully,
+  - {id: particulate, part: exhaust, match: 'particulate|regeneration|aftertreatment', family: PU, weight: parked, drive: carefully,
      words: "The filter for soot in the exhaust is full or not read right.",
      advice: "A longer drive at a steady speed can clean it. If the light stays or blinks, have it looked at soon.",
      look_up: "diesel particulate filter fault causes and repair"}
-  - {id: reductant, part: exhaust, match: 'reductant|scr\b|nox|nh3|ammonia|urea|ozone', weight: parked, drive: carefully,
+  - {id: reductant, part: exhaust, match: 'reductant|scr\b|nox|nh3|ammonia|urea|ozone', family: PU, weight: parked, drive: carefully,
      words: "The cleaning of the exhaust does not work as it should. Some cars refuse to start again after a while.",
      advice: "Fill up the cleaning fluid if it is low. Have it looked at before the car counts down to no start.",
      look_up: "SCR NOx reductant fault causes and repair"}
-  - {id: exhaust, part: exhaust, match: 'catalyst|o2 sensor|ho2s|oxygen|exhaust|egr|air system|adsorber|secondary air|post catalyst', weight: note, drive: carefully,
+  - {id: exhaust, part: exhaust, match: 'catalyst|o2 sensor|ho2s|oxygen|exhaust|egr|air system|adsorber|secondary air|post catalyst', family: PU, weight: note, drive: carefully,
      words: "The exhaust is not cleaned or measured as it should be. The car may use more fuel.",
      advice: "You can drive on for now. Have it looked at soon: a small fault can destroy a dear part.",
      look_up: "catalyst, oxygen sensor or exhaust gas recirculation fault causes and repair"}
-  - {id: boost, part: engine, match: 'turbo|supercharger|\bboost\b|charge air|wastegate', weight: parked, drive: carefully,
+  - {id: boost, part: engine, match: 'turbo|supercharger|\bboost\b|charge air|wastegate', family: PU, weight: parked, drive: carefully,
      words: "The pump that gives the engine more air is not right. The car may have much less power.",
      advice: "Drive gently and plan more room to overtake. Have it looked at soon.",
      look_up: "turbocharger boost fault causes and repair"}
-  - {id: intake, part: engine, match: 'intake|mass|manifold|barometric|air (cleaner|flow|assisted)|ambient air|humidity|pcv|crankcase|pressure (too|variation)', weight: parked, drive: carefully,
+  - {id: intake, part: engine, match: 'intake|mass|manifold|barometric|air (cleaner|flow|assisted)|ambient air|humidity|pcv|crankcase|pressure (too|variation)', family: PU, weight: parked, drive: carefully,
      words: "The car does not read or lead the engine's air right. It may have less power and use more.",
      advice: "Drive gently and have it looked at soon.",
      look_up: "intake air or mass air flow sensor fault causes and repair"}
   # ── electricity ──
-  - {id: sensor_supply, part: engine, match: 'sensor reference|sensor power|actuator supply|sensor supply', weight: parked, drive: carefully,
+  - {id: sensor_supply, part: engine, match: 'sensor reference|sensor power|actuator supply|sensor supply', family: PU, weight: parked, drive: carefully,
      words: "Several sensors of the engine do not get their current as they should. What they measure may be wrong.",
      advice: "Drive gently and have it looked at soon.",
      look_up: "sensor reference voltage circuit fault causes and repair"}
-  - {id: low_voltage, part: charging, match: 'generator|alternator|charging system|system voltage|battery|starter|power supply|ignition (input|output)|voltage|dc power|volt power', weight: now, drive: carefully,
+  - {id: low_voltage, part: charging, match: 'generator|alternator|charging system|system voltage|battery|starter|power supply|ignition (input|output)|voltage|dc power|volt power', family: PU, weight: now, drive: carefully,
      words: "The car's ordinary battery is not charged or its voltage is not right. Things may go out one after another, and the car may not start again.",
      advice: "Switch off what you do not need, drive straight to help and do not switch the engine off on the way.",
      look_up: "alternator or 12 volt battery charging fault causes and repair"}
@@ -236,7 +239,7 @@ groups:
      words: "The cruise control does not work as it should, or is off.",
      advice: "Do not use it until it has been looked at. Everything else of the drive stays.",
      look_up: "cruise control fault causes and repair"}
-  - {id: sensors_driving, part: driver_assistance, match: 'camera|lidar|radar|parking assist|washer|sensor clean|fluid reservoir', family: B, weight: parked, drive: carefully,
+  - {id: sensors_driving, part: vehicle_system, match: 'camera|lidar|radar|parking assist|washer|sensor clean|fluid reservoir', family: B, weight: parked, drive: carefully,
      words: "A camera or sensor of the driving aids, or what keeps it clean, has a fault.",
      advice: "Do not rely on the driving aids. Clean the glass in front of the sensor and look at the washer's fluid.",
      look_up: "driver assistance camera or sensor fault causes and repair"}
@@ -244,19 +247,23 @@ groups:
      words: "Something in a seat does not work or is not read right.",
      advice: "Look that the seat stands firm before you drive. Have it looked at when you can.",
      look_up: "car seat sensor or motor fault causes and repair"}
-  - {id: wipers, part: lamps, match: 'wiper|lamp|light|headl|turn signal', weight: parked, drive: carefully,
-     words: "A light or a wiper may not work.",
-     advice: "Look at it when you stand. In the dark or in rain do not drive on without it.",
-     look_up: "car light or wiper circuit fault causes and repair"}
-  - {id: doors, part: comfort_function, match: 'door|window|mirror|hood|trunk|latch', weight: parked, drive: carefully,
+  - {id: wipers, part: comfort_function, match: 'wiper', weight: parked, drive: carefully,
+     words: "A wiper may not work.",
+     advice: "Look at it when you stand. In rain do not drive on without it.",
+     look_up: "windscreen wiper circuit fault causes and repair"}
+  - {id: lamps, part: lamps, match: 'lamp|light|headl|turn signal', weight: parked, drive: carefully,
+     words: "A light may not work.",
+     advice: "Look at it when you stand. In the dark do not drive on without it.",
+     look_up: "car light circuit fault causes and repair"}
+  - {id: doors, part: comfort_function, match: 'door|window|mirror|hood|trunk|latch|rear (defog|defrost)', weight: parked, drive: carefully,
      words: "A door, window or flap does not work or is not read right.",
      advice: "Look that everything is shut before you drive on.",
      look_up: "car door latch or window fault causes and repair"}
-  - {id: air_conditioning, part: comfort_function, match: 'hvac|a/c|blower|refrigerant|compressor|evaporator|heater core', weight: note, drive: "on",
+  - {id: air_conditioning, part: comfort_function, match: 'hvac|a/c|blower|refrigerant|compressor|evaporator|heater core', family: PBU, weight: note, drive: "on",
      words: "The air conditioning does not work as it should.",
      advice: "You can drive on. If the glass mists up and does not clear, stop where it is safe.",
      look_up: "car air conditioning fault causes and repair"}
-  - {id: engine_control, part: engine, match: 'ecm|pcm|control module|internal control|sensor (reference|power)|actuator supply|mil\b|vin not|stop/start|programming|memory|processor|relay|request|speed|torque|engine|pto|vacuum|disconnect|mount|hydraulic|cylinder', weight: parked, drive: carefully,
+  - {id: engine_control, part: engine, match: 'ecm|pcm|control module|internal control|sensor (reference|power)|actuator supply|mil\b|vin not|stop/start|programming|memory|processor|relay|request|speed|torque|engine|pto|vacuum|disconnect|mount|hydraulic|cylinder', family: PU, weight: parked, drive: carefully,
      words: "A computer, sensor or switch of the engine has a fault. The engine may have less power.",
      advice: "Drive gently and have it looked at soon.",
      look_up: "engine control module or sensor fault causes and repair"}

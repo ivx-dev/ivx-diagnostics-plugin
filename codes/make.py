@@ -12,6 +12,10 @@ AT = "143c98abd01df1710f9b55767ae9f1c4079f0a4b"
 HERE = os.path.dirname(os.path.abspath(__file__))
 TITLE, WORDS, ADVICE, LOOK_UP = 79, 399, 239, 119  # the model's messages (system/diagnostics/package.art)
 PARTS = json.load(open(os.path.join(HERE, "systems.json")))["systems"]  # the car's systems in the words of Nina's contract, without its groups
+# A word of its title does not put a code into the engine: its first letters say what it may belong to, and what else it is called is the last word
+# here. P: what its group says. The codes of U3 about the high voltage and the hydrogen are of those things, and no talk between computers.
+BY_RANGE = {"B": ({"restraint", "lamps", "comfort_function"}, "vehicle_system"), "C": ({"braking", "steering", "wheels"}, "vehicle_system"),
+            "U0": (set(), "vehicle_network"), "U3": ({"traction_battery", "fuel_supply"}, "vehicle_network")}
 NEVER_ON = {"braking", "steering", "restraint", "traction_battery", "lubrication"}
 SHORTER = [("Control Circuit Driver Current/Temperature Too High", "Driver Too Hot or Current Too High"), ("Hybrid/EV ", ""), (" Communication With", " Contact With"),
            ("Range/Performance", "Performance"), ("Intermittent/Erratic", "Intermittent"), ("Control Module", "Module"), ("Temperature", "Temp"), ("Insufficient", "Too Little"), ("Electric/Auxiliary", "Auxiliary"), ("Turbocharger/Supercharger", "Turbo"), ("Manifold Absolute Pressure", "Manifold Pressure"),
@@ -48,7 +52,28 @@ def short(title):
 
 
 def of(all_groups, code, title):
-    return next(g for g in all_groups if code.startswith(g.get("family", "")) and g["at"].search(title))
+    return next(g for g in all_groups if code[0] in g.get("family", code[0]) and g["at"].search(title))
+
+
+def system(code, part):
+    """The system of a code whose group says `part`."""
+    for first, (may, other) in BY_RANGE.items():
+        if code.startswith(first):
+            return part if part in may else other
+    return part
+
+
+def made(all_groups, listed):
+    """The groups and the codes of the table. A group whose part is not for the code's range is there twice, the second time with what is."""
+    table, codes = {}, {}
+    for code, title in sorted(listed.items()):
+        g = of(all_groups, code, title)
+        part = system(code, g["part"])
+        name = g["id"] if part == g["part"] else f"{g['id']}_{code[0]}"
+        table[name] = {"part": part, **{k: g[k] for k in ("weight", "drive", "words", "advice", "look_up")}}
+        codes[code] = [short(title), name]
+    order = [n for g in all_groups for n in (g["id"], *(f"{g['id']}_{letter}" for letter in "BCU")) if n in table]
+    return {n: table[n] for n in order}, codes
 
 
 def wrong(table):
@@ -56,7 +81,7 @@ def wrong(table):
     bad = []
     for name, g in table["groups"].items():
         if g["part"] not in PARTS: bad.append(f"{name}: no system of systems.json: {g['part']}")
-        if g["part"] in NEVER_ON and g["drive"] == "on": bad.append(f"{name}: drive on, and it is {g['part']}")
+        if (g["part"] in NEVER_ON or name.startswith("lost_")) and g["drive"] == "on": bad.append(f"{name}: drive on, and it is {g['part']}")
         if g["drive"] == "stop" and g["weight"] != "now": bad.append(f"{name}: stop, and not told at once")
         for key, most in ("words", WORDS), ("advice", ADVICE), ("look_up", LOOK_UP):
             if not g[key] or len(g[key].encode()) > most: bad.append(f"{name}: {key} is empty or longer than {most}")
@@ -64,24 +89,23 @@ def wrong(table):
         if not re.fullmatch(r"(P0|P2|P3[4-9]|C0|B0|U0|U3)[0-9A-F]{2,3}", code): bad.append(f"{code}: not a standard code")
         if not title or len(title.encode()) > TITLE: bad.append(f"{code}: its title is longer than {TITLE}: {title}")
         if group not in table["groups"]: bad.append(f"{code}: no such group: {group}")
+        elif system(code, table["groups"][group]["part"]) != table["groups"][group]["part"]: bad.append(f"{code}: not for its range: {table['groups'][group]['part']}")
     return bad
 
 
 def main():
     all_groups, listed = groups(), codes(sys.argv[1])
-    table = {"form": 2, "car": "any car: the standard codes", "source": f"codes and titles: OBDex {AT[:12]}, CC0-1.0", "groups": {
-        g["id"]: {k: g[k] for k in ("part", "weight", "drive", "words", "advice", "look_up")} for g in all_groups},
-        "failures": yaml.safe_load(open(os.path.join(HERE, "failures.yaml"))),
-        "codes": {c: [short(t), of(all_groups, c, t)["id"]] for c, t in sorted(listed.items())}}
+    used, its_codes = made(all_groups, listed)
+    table = {"form": 2, "car": "any car: the standard codes", "source": f"codes and titles: OBDex {AT[:12]}, CC0-1.0", "groups": used,
+             "failures": yaml.safe_load(open(os.path.join(HERE, "failures.yaml"))), "codes": its_codes}
     if "--show" in sys.argv:
         one = (sys.argv[sys.argv.index("--show") + 1:] or [None])[0]
-        for g in all_groups:
-            its = [f"{c} {t}" for c, (t, i) in table["codes"].items() if i == g["id"]]
-            if one in (None, g["id"]):
-                print(f"{g['id']} ({len(its)}, {g['drive']}):", *(its if one else its[:: max(1, len(its) // 6)][:6]), sep="\n    ")
+        for name, g in used.items():
+            its = [f"{c} {t}" for c, (t, i) in table["codes"].items() if i == name]
+            if one in (None, name):
+                print(f"{name} ({len(its)}, {g['part']}, {g['drive']}):", *(its if one else its[:: max(1, len(its) // 6)][:6]), sep="\n    ")
         return
-    unused = set(table["groups"]) - {g for _, g in table["codes"].values()}
-    bad = wrong(table) + [f"{g}: no code is in it" for g in unused]
+    bad = wrong(table) + [f"{g['id']}: no code is in it and has its part" for g in all_groups if g["id"] not in used]
     if bad:
         sys.exit("\n".join(bad))
     with open(os.path.join(HERE, "standard.json"), "w") as out:
