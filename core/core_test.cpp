@@ -250,7 +250,7 @@ void standard(const std::string& file) {
     // what is dangerous says stop, and a sensor of it does not; "not warm enough" is not "too hot"
     CHECK(table->find("P0524")->drive == Drive::Stop && table->find("P0217")->drive == Drive::Stop && table->find("P0AA6")->drive == Drive::Stop);
     CHECK(table->find("P0522")->drive == Drive::Carefully && table->find("P0125")->drive == Drive::Carefully && table->find("C0044")->drive == Drive::Carefully);
-    CHECK(table->find("U0121")->part == "vehicle_network" && table->find("P0442")->drive == Drive::On);
+    CHECK(table->find("U0121")->part == "braking" && table->find("P0442")->drive == Drive::On);
     CHECK(table->failure("C0035-13") == "its wire or plug is open" && table->failure("C0035").empty() && table->failure("C0035-F0").empty());
     for (const char* code : {"P1234", "P3012", "C1234", "B2A00", "U1000", "C3000"}) CHECK(Codes::makersOwn(code) && !table->find(code));
     for (const char* code : {"P0302", "P2563", "P3400", "U3003", "X0101", "P1"}) CHECK(!Codes::makersOwn(code));
@@ -306,7 +306,8 @@ void systems(const std::string& file, const std::string& standardFile, const Cod
     // A word of its title makes no code of the body, the chassis or the network one of the engine or the gearbox.
     const std::pair<const char*, const char*> others[] = {
         {"B0990", "vehicle_system"}, {"B0125", "vehicle_system"}, {"B0980", "vehicle_system"}, {"B0158", "vehicle_system"}, {"B0283", "comfort_function"}, {"B0292", "comfort_function"},
-        {"B0188", "comfort_function"}, {"B0226", "lamps"}, {"C0012", "braking"}, {"C0237", "braking"}, {"C0070", "vehicle_system"}, {"C05D8", "vehicle_system"}, {"C0820", "vehicle_system"},
+        {"B0188", "comfort_function"}, {"B0226", "lamps"}, {"C0012", "braking"}, {"C0237", "braking"}, {"C0070", "vehicle_system"}, {"C05D8", "transmission"}, {"C00A6", "transmission"}, {"C0410", "driver_assistance"}, {"C0023", "lamps"}, {"B0106", "driver_assistance"}, {"C0820", "vehicle_system"},
+        {"U0131", "steering"}, {"U0415", "braking"}, {"U0151", "restraint"}, {"U0452", "restraint"}, {"U0315", "vehicle_network"}, {"U0609", "vehicle_network"}, {"U0229", "vehicle_network"},
         {"U0101", "vehicle_network"}, {"U0116", "vehicle_network"}, {"U300A", "vehicle_network"}, {"U3511", "traction_battery"}, {"U3550", "fuel_supply"}};
     for (const auto& [code, system] : others) {
         if (of(*table, code) != system) std::fprintf(stderr, "%s is of %s\n", code, of(*table, code).c_str());
@@ -317,10 +318,10 @@ void systems(const std::string& file, const std::string& standardFile, const Cod
     std::set<std::string> groups;
     for (const auto& [code, is] : raw["codes"].items()) {
         const auto group = is[1].get<std::string>(), system = of(*table, code.c_str());
-        const std::set<std::string> may = code[0] == 'B' ? std::set<std::string>{"restraint", "lamps", "comfort_function", "vehicle_system"}
-                                          : code[0] == 'C' ? std::set<std::string>{"braking", "steering", "wheels", "vehicle_system"}
-                                          : code[0] == 'U' ? std::set<std::string>{"vehicle_network", "traction_battery", "fuel_supply"} : all;
-        CHECK(may.count(system) && (code.substr(0, 2) != "U0" || system == "vehicle_network"));
+        const std::set<std::string> may = code[0] == 'B' ? std::set<std::string>{"restraint", "lamps", "comfort_function", "driver_assistance", "vehicle_system"}
+                                          : code[0] == 'C' ? std::set<std::string>{"braking", "steering", "wheels", "lamps", "driver_assistance", "transmission", "vehicle_system"}
+                                          : code[0] == 'U' ? std::set<std::string>{"vehicle_network", "traction_battery", "fuel_supply", "braking", "steering", "restraint"} : all;
+        CHECK(may.count(system) && !(code.substr(0, 2) == "U0" && (system == "traction_battery" || system == "fuel_supply")) && !(code.substr(0, 2) == "U3" && (system == "braking" || system == "steering" || system == "restraint")));
         CHECK(system == raw["groups"][group]["part"].get<std::string>() && all.count(system));
         groups.insert(group), met.insert(system);
     }

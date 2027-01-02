@@ -6,19 +6,19 @@
 # weight: note, parked (told when the car stands), now. drive: on, carefully, stop; a group without one: nobody can say.
 # part: the system of the car, in the words of Nina's contract (systems.json); vehicle_system where nobody can say which.
 # A title's word is not enough for it: what a B, C or U code may belong to at all is in make.py (BY_RANGE), which then makes a second group of
-# the same words, as clutch_C.
+# the same words, as throttle_U.
 # drive `on` is never given for braking, steering, restraint, traction_battery or lubrication, nor in a group lost_...: make.py holds that.
 groups:
   # ── a computer that is not heard ──
-  - {id: lost_brakes, part: vehicle_network, match: '(lost communication|invalid data|software incompat).*(brake|abs|anti-?lock|stability|vehicle dynamics)', family: U, weight: now, drive: carefully,
+  - {id: lost_brakes, part: braking, match: '(lost communication|invalid data|software incompat).*(brake|abs\b|anti-?lock|stability|vehicle dynamics)', family: U, weight: now, drive: carefully,
      words: "The rest of the car does not hear the brakes' computer. The help against locking and sliding may be off.",
      advice: "Brake early and gently and keep more distance. If the pedal feels different, stop where it is safe. Have it looked at soon.",
      look_up: "lost communication with ABS brake control module causes and repair"}
-  - {id: lost_steering, part: vehicle_network, match: '(lost communication|invalid data|software incompat).*steering', family: U, weight: now, drive: carefully,
+  - {id: lost_steering, part: steering, match: '(lost communication|invalid data|software incompat).*(?<!heated )steering', family: U, weight: now, drive: carefully,
      words: "The rest of the car does not hear the steering's computer. The help for the steering may fail.",
      advice: "Hold the wheel firmly and drive slowly. If it becomes heavy, stop where it is safe. Have it looked at soon.",
      look_up: "lost communication with power steering control module causes and repair"}
-  - {id: lost_airbags, part: vehicle_network, match: '(lost communication|invalid data|software incompat).*(restraint|airbag|occupant|belt)', family: U, weight: now, drive: carefully,
+  - {id: lost_airbags, part: restraint, match: '(lost communication|invalid data|software incompat).*(restraint|airbag|occupant|belt)', family: U, weight: now, drive: carefully,
      words: "The rest of the car does not hear the airbags' computer. Airbags may not protect as they should.",
      advice: "Drive only as far as you must, with every belt fastened. Have it looked at soon.",
      look_up: "lost communication with restraints control module causes and repair"}
@@ -239,7 +239,7 @@ groups:
      words: "The cruise control does not work as it should, or is off.",
      advice: "Do not use it until it has been looked at. Everything else of the drive stays.",
      look_up: "cruise control fault causes and repair"}
-  - {id: sensors_driving, part: vehicle_system, match: 'camera|lidar|radar|parking assist|washer|sensor clean|fluid reservoir', family: B, weight: parked, drive: carefully,
+  - {id: sensors_driving, part: driver_assistance, match: 'camera|lidar|radar|parking assist|washer|sensor clean|fluid reservoir', family: B, weight: parked, drive: carefully,
      words: "A camera or sensor of the driving aids, or what keeps it clean, has a fault.",
      advice: "Do not rely on the driving aids. Clean the glass in front of the sensor and look at the washer's fluid.",
      look_up: "driver assistance camera or sensor fault causes and repair"}

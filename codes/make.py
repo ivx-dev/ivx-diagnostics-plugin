@@ -14,8 +14,11 @@ TITLE, WORDS, ADVICE, LOOK_UP = 79, 399, 239, 119  # the model's messages (syste
 PARTS = json.load(open(os.path.join(HERE, "systems.json")))["systems"]  # the car's systems in the words of Nina's contract, without its groups
 # A word of its title does not put a code into the engine: its first letters say what it may belong to, and what else it is called is the last word
 # here. P: what its group says. The codes of U3 about the high voltage and the hydrogen are of those things, and no talk between computers.
-BY_RANGE = {"B": ({"restraint", "lamps", "comfort_function"}, "vehicle_system"), "C": ({"braking", "steering", "wheels"}, "vehicle_system"),
-            "U0": (set(), "vehicle_network"), "U3": ({"traction_battery", "fuel_supply"}, "vehicle_network")}
+BY_RANGE = {"B": ({"restraint", "lamps", "comfort_function", "driver_assistance"}, "vehicle_system"),
+            "C": ({"braking", "steering", "wheels", "lamps", "driver_assistance", "transmission"}, "vehicle_system"),
+            "U0": ({"braking", "steering", "restraint"}, "vehicle_network"), "U3": ({"traction_battery", "fuel_supply"}, "vehicle_network")}
+# And of U0 only where a computer is not heard or not understood: what it looks after is what the person loses.
+LOST = re.compile(r"Lost Co|Invalid Data")
 NEVER_ON = {"braking", "steering", "restraint", "traction_battery", "lubrication"}
 SHORTER = [("Control Circuit Driver Current/Temperature Too High", "Driver Too Hot or Current Too High"), ("Hybrid/EV ", ""), (" Communication With", " Contact With"),
            ("Range/Performance", "Performance"), ("Intermittent/Erratic", "Intermittent"), ("Control Module", "Module"), ("Temperature", "Temp"), ("Insufficient", "Too Little"), ("Electric/Auxiliary", "Auxiliary"), ("Turbocharger/Supercharger", "Turbo"), ("Manifold Absolute Pressure", "Manifold Pressure"),
@@ -55,11 +58,11 @@ def of(all_groups, code, title):
     return next(g for g in all_groups if code[0] in g.get("family", code[0]) and g["at"].search(title))
 
 
-def system(code, part):
+def system(code, title, part):
     """The system of a code whose group says `part`."""
     for first, (may, other) in BY_RANGE.items():
         if code.startswith(first):
-            return part if part in may else other
+            return part if part in may and (first != "U0" or LOST.match(title)) else other
     return part
 
 
@@ -68,7 +71,7 @@ def made(all_groups, listed):
     table, codes = {}, {}
     for code, title in sorted(listed.items()):
         g = of(all_groups, code, title)
-        part = system(code, g["part"])
+        part = system(code, title, g["part"])
         name = g["id"] if part == g["part"] else f"{g['id']}_{code[0]}"
         table[name] = {"part": part, **{k: g[k] for k in ("weight", "drive", "words", "advice", "look_up")}}
         codes[code] = [short(title), name]
@@ -89,7 +92,7 @@ def wrong(table):
         if not re.fullmatch(r"(P0|P2|P3[4-9]|C0|B0|U0|U3)[0-9A-F]{2,3}", code): bad.append(f"{code}: not a standard code")
         if not title or len(title.encode()) > TITLE: bad.append(f"{code}: its title is longer than {TITLE}: {title}")
         if group not in table["groups"]: bad.append(f"{code}: no such group: {group}")
-        elif system(code, table["groups"][group]["part"]) != table["groups"][group]["part"]: bad.append(f"{code}: not for its range: {table['groups'][group]['part']}")
+        elif system(code, title, table["groups"][group]["part"]) != table["groups"][group]["part"]: bad.append(f"{code}: not for its range: {table['groups'][group]['part']}")
     return bad
 
 

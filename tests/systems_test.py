@@ -45,7 +45,7 @@ for bad in ("brakes", "", *systems["groups"]):  # a word of before, none, and a 
     assert make.wrong(planted) == [f"misfire: no system of systems.json: {bad}"], (bad, make.wrong(planted))
 groups = {g["id"]: g for g in make.groups()}
 for name, g in table["groups"].items():
-    of = groups.get(name) or groups[name[:-2]]  # clutch_C: the words of clutch, and the system that a C code has
+    of = groups.get(name) or groups[name[:-2]]  # throttle_U: the words of throttle, and the system that a U code has
     assert all(g[k] == of[k] for k in ("words", "advice", "weight", "drive", "look_up")) and (name not in groups or g["part"] == of["part"]), f"{name}: standard.json is not made from groups.yaml: codes/make.py"
 planted = copy.deepcopy(table)
 planted["groups"]["other_body"]["part"] = "engine"  # a word of its title makes no body code one of the engine

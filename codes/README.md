@@ -54,6 +54,8 @@ once for a table. `check-codes` names each such entry and fails: try a pack with
 fault of the brakes is `braking`, and her rules know what that belongs to.
 
 A word in a title is not enough to put a standard code into a system: a body control module is no part of the engine. So `make.py` holds each range to
-what it can be: a B code is `restraint`, `lamps`, `comfort_function` or `vehicle_system`; a C code `braking`, `steering`, `wheels` or `vehicle_system`;
-a U code `vehicle_network`, but for the circuits of the high voltage (`traction_battery`) and of the hydrogen (`fuel_supply`) in U3. Where a group has codes
-of another range too, the table has it twice: `clutch`, and `clutch_C` with the same words.
+what it can be: a B code is `restraint`, `lamps`, `comfort_function`, `driver_assistance` or `vehicle_system`; a C code `braking`, `steering`, `wheels`, `lamps`,
+`driver_assistance`, `transmission` or `vehicle_system`; a U code `vehicle_network`, but for two things. Where the computer of the brakes, the steering or
+the restraints is not heard or sends invalid data, it is that system: that is what the person loses. And in U3 the circuits of the high voltage are
+`traction_battery`, those of the hydrogen `fuel_supply`. Where a group has codes
+of another range too, the table has it twice: `throttle`, and `throttle_U` with the same words.
