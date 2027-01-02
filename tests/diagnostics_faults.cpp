@@ -67,8 +67,9 @@ int main(int argc, char** argv) {
     std::puts("PASS DG-02 a fault is told in plain words with what to do; a code that nobody has explained is said as such; nothing clears one");
 
     // ---- The car's own signals, and our own unit.
+    // The codes come in the battery's list: with DTCList read the control units count as heard (core_test), and below they must fall silent.
     CHECK(rig.vehicle("signal Vehicle.Body.Lights.Brake.IsDefect is true\nsignal Vehicle.Powertrain.CombustionEngine.EngineOil.Level word LOW\n"
-                      "signal Vehicle.Chassis.Axle.Row1.Wheel.Left.Brake.PadWear whole 40\nsignal Vehicle.Diagnostics.DTCList list X0202 X0101\nsignal Vehicle.Exterior.AirTemperature number -4.5\n"));
+                      "signal Vehicle.Chassis.Axle.Row1.Wheel.Left.Brake.PadWear whole 40\nsignal Vehicle.Powertrain.TractionBattery.ErrorCodes list X0202 X0101\nsignal Vehicle.Exterior.AirTemperature number -4.5\n"));
     CHECK(says("unit", "fault nina_car_core supervisor present\n") && becomes("something wrong", 7));
     auto all = state()["faults"].toArray();
     CHECK(all[0].toObject()["title"] == "Engine oil low" || all[0].toObject()["code"] == "X0101");
@@ -95,9 +96,9 @@ int main(int argc, char** argv) {
     car = service("car", 0);
     CHECK(Rig::wait([&] { return episodes("Z9999-07")[0].toObject()["went"] != ""; }, Late));
     // The oil was low, and its signal is gone: no fault is there, and still nobody may say that all is well.
-    CHECK(rig.vehicle("signal Vehicle.Body.Lights.Brake.IsDefect is false\nsignal Vehicle.Diagnostics.DTCList list\n") && says("unit", "") && becomes("not known", 1, 12000));
+    CHECK(rig.vehicle("signal Vehicle.Body.Lights.Brake.IsDefect is false\nsignal Vehicle.Powertrain.TractionBattery.ErrorCodes list\n") && says("unit", "") && becomes("not known", 1, 12000));
     CHECK(card("Last heard: Engine oil low") && state()["car"] == "heard");
-    CHECK(rig.vehicle("signal Vehicle.Body.Lights.Brake.IsDefect is false\nsignal Vehicle.Diagnostics.DTCList list\nsignal Vehicle.Powertrain.CombustionEngine.EngineOil.Level word NORMAL\n") && becomes("nothing reported", 0));
+    CHECK(rig.vehicle("signal Vehicle.Body.Lights.Brake.IsDefect is false\nsignal Vehicle.Powertrain.TractionBattery.ErrorCodes list\nsignal Vehicle.Powertrain.CombustionEngine.EngineOil.Level word NORMAL\n") && becomes("nothing reported", 0));
     CHECK(episodes("Body.Lights.Brake.IsDefect")[0].toObject()["went"] != "");
     CHECK(rig.show(d, "full") && rig.core->ask("grab diagnostics past") == "ok");
     std::puts("PASS DG-04 the history: silence and a crash end nothing, and what is seen to be gone has its end");
