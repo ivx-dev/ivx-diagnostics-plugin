@@ -7,26 +7,19 @@ tools:
   - name: diagnostics_now
     request: DiagnosticsNow
     reply: DiagnosticsState
-    description: >-
-      What the car itself has reported as wrong with it now: each fault with its code, a short title, how serious it is
-      and whether to drive on; `say` when there is none to tell. A light, noise or smell that a person notices is looked up
-      in the car's manual first, and this report is said beside it.
+    description: "What the car itself has reported as wrong with it: each fault's code and title, how serious it is and whether to drive on; `say` when there is none. What a person notices is looked up in the manual first, and this is said beside it."
     deadline_ms: 1000
   - name: diagnostics_explain
     request: DiagnosticsExplain
     reply: DiagnosticsExplanation
-    description: >-
-      One fault in full: what it means, what to do, and what the car kept of the moment when it came. Only what the
-      car's own table says of the code.
+    description: "One fault in full: what it means, what to do, and what the car kept of the moment when it came."
     fields:
-      code: {required: true, description: "the fault's code, as it stands in diagnostics_now or diagnostics_history"}
+      code: {required: true, description: "as in diagnostics_now or diagnostics_history"}
     deadline_ms: 1500
   - name: diagnostics_history
     request: DiagnosticsHistory
     reply: DiagnosticsPast
-    description: >-
-      When faults were there before: each time with when it was first seen, when it was gone, whether the car was
-      driving, and the temperature outside. The newest first.
+    description: "When faults were there before: first seen, gone, whether the car was driving, the temperature outside. The newest first."
     fields:
-      code: {description: "only this fault's, by its code; leave it out for all of them"}
+      code: {description: "only this fault's; without it, all"}
     deadline_ms: 1000
