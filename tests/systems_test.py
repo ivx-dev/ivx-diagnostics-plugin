@@ -41,9 +41,15 @@ assert all(len(one) < 24 for one in systems["systems"]), "longer than the messag
 assert not make.wrong(table), make.wrong(table)
 for bad in ("brakes", "", *systems["groups"]):  # a word of before, none, and a group of systems
     planted = copy.deepcopy(table)
-    planted["groups"]["abs"]["part"] = bad
-    assert make.wrong(planted) == [f"abs: no system of systems.json: {bad}"], (bad, make.wrong(planted))
-assert {g["id"]: g["part"] for g in make.groups()} == {name: g["part"] for name, g in table["groups"].items()}, "standard.json is not made from groups.yaml: codes/make.py"
+    planted["groups"]["misfire"]["part"] = bad
+    assert make.wrong(planted) == [f"misfire: no system of systems.json: {bad}"], (bad, make.wrong(planted))
+groups = {g["id"]: g for g in make.groups()}
+for name, g in table["groups"].items():
+    of = groups.get(name) or groups[name[:-2]]  # clutch_C: the words of clutch, and the system that a C code has
+    assert all(g[k] == of[k] for k in ("words", "advice", "weight", "drive", "look_up")) and (name not in groups or g["part"] == of["part"]), f"{name}: standard.json is not made from groups.yaml: codes/make.py"
+planted = copy.deepcopy(table)
+planted["groups"]["other_body"]["part"] = "engine"  # a word of its title makes no body code one of the engine
+assert len(make.wrong(planted)) == sum(g == "other_body" for _, g in table["codes"].values()) > 0
 assert all(one["part"] in systems["systems"] for one in read("standin.json")["codes"].values())
 print("PASS the tables name systems of the contract's, never a group and no other word")
 

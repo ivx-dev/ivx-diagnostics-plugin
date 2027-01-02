@@ -45,9 +45,15 @@ steering, the airbags, the high voltage or the oil says `on`.
 
 `systems.json` has the words that `part` may be. They are Nina's: her contract `car_faults` (`interfaces/car/car_faults.yaml` of nina-narratives)
 names them, her rules reason over them, and this is a copy. `tests/systems_test.py` compares the two when `IVX_CAR_FAULTS` names that file, and says
-that it did not when it does not. `make.py` and the plugin take no other word.
+that it did not when it does not. `make.py` takes no other word.
 
 **A maker's pack, or a car's own table, names its parts in these words and no others**: `braking`, not "brakes" or the maker's name for a unit. An
-entry with another word is left out whole, as any wrong one, so try a pack with `check-codes` before it ships. A code of no system in the list is
+entry with another word, or with a group, still counts with all that it says, "do not drive on" above all, but as of `vehicle_system`; the log says so
+once for a table. `check-codes` names each such entry and fails: try a pack with it before it ships. A code of no system in the list is
 `vehicle_system`, said or left out: never the nearest one. `vehicle_control` and `power_unit` are her groups of systems and stand for no code: a
 fault of the brakes is `braking`, and her rules know what that belongs to.
+
+A word in a title is not enough to put a standard code into a system: a body control module is no part of the engine. So `make.py` holds each range to
+what it can be: a B code is `restraint`, `lamps`, `comfort_function` or `vehicle_system`; a C code `braking`, `steering`, `wheels` or `vehicle_system`;
+a U code `vehicle_network`, but for the circuits of the high voltage (`traction_battery`) and of the hydrogen (`fuel_supply`) in U3. Where a group has codes
+of another range too, the table has it twice: `clutch`, and `clutch_C` with the same words.

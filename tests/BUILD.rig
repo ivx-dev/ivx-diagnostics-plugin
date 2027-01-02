@@ -15,6 +15,7 @@ _DIAGNOSTICS = [
     "//vehicle/link:testdata/key.pub",
     "@diagnostics//standin:diagnostic-source-standin",
     "@diagnostics//codes:standin.json",
+    "@diagnostics//codes:standard.json",
 ]
 
 sh_test(

@@ -40,7 +40,7 @@ What it holds to:
 | Environment | |
 |---|---|
 | `IVX_DIAGNOSTICS_CODES` | the car's own table; none: only the standard codes can be explained |
-| `IVX_DIAGNOSTICS_STANDARD` | the table of the standard codes (`codes/standard.json`); none: only the car's own |
+| `IVX_DIAGNOSTICS_STANDARD` | a table of the standard codes in place of the installed one. None: `standard.json` beside the process, where `CMakeLists.txt` installs it; not there either: only the car's own |
 | `IVX_VEHICLE_BROKER`, `_CA`, `_NAME`, `_TOKEN` | the Databroker, with a token that reads the paths of `core/Signals.cpp` and nothing else (ivx-hmi `vehicle/README.md`) |
 | `IVX_VEHICLE_KIND` | `vehicle` in a car; anything else: its signals are a simulated car's |
 
@@ -53,6 +53,7 @@ What needs all processes runs inside a checkout of ivx-hmi:
     IVX_HMI=... tools/rig test @diagnostics//core/...         # the thinking alone
     IVX_HMI=... IVX_MANUAL=/a/checkout/of/ivx-manual-plugin tools/rig test //tests/node-plugin:diagnostics_manual_test
     IVX_HMI=... IVX_CAR_FAULTS=/a/checkout/of/nina-narratives/interfaces/car/car_faults.yaml tools/rig test      # and the systems of the car beside her contract
+    IVX_HMI=... CMAKE=/the/target/SDKs/cmake tools/rig test       # and what CMakeLists.txt installs, where the machine's own cmake is older than 3.25
     IVX_HMI=... tools/rig run scripts/with-nina diagnostics   # with the real Nina
     IVX_HMI=... tools/rig generate                            # after a change of system/
 

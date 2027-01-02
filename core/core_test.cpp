@@ -250,7 +250,7 @@ void standard(const std::string& file) {
     // what is dangerous says stop, and a sensor of it does not; "not warm enough" is not "too hot"
     CHECK(table->find("P0524")->drive == Drive::Stop && table->find("P0217")->drive == Drive::Stop && table->find("P0AA6")->drive == Drive::Stop);
     CHECK(table->find("P0522")->drive == Drive::Carefully && table->find("P0125")->drive == Drive::Carefully && table->find("C0044")->drive == Drive::Carefully);
-    CHECK(table->find("U0121")->part == "braking" && table->find("P0442")->drive == Drive::On);
+    CHECK(table->find("U0121")->part == "vehicle_network" && table->find("P0442")->drive == Drive::On);
     CHECK(table->failure("C0035-13") == "its wire or plug is open" && table->failure("C0035").empty() && table->failure("C0035-F0").empty());
     for (const char* code : {"P1234", "P3012", "C1234", "B2A00", "U1000", "C3000"}) CHECK(Codes::makersOwn(code) && !table->find(code));
     for (const char* code : {"P0302", "P2563", "P3400", "U3003", "X0101", "P1"}) CHECK(!Codes::makersOwn(code));
@@ -268,7 +268,7 @@ void standard(const std::string& file) {
     CHECK(own.failure("P0302-13") == "its wire or plug is open");
     wrong.clear();
     const auto bad = Codes::read(R"({"form":2,"car":"c","groups":{"a":{"part":"lubrication","words":"w"},"b":{"part":"wing"}},"codes":{"P0001":["t","a"],"P0002":["t","b"],"P0003":["t"]}})", &wrong);
-    CHECK(wrong.size() == 3 && bad.size() == 1);
+    CHECK(wrong.size() == 2 && bad.size() == 2 && bad.find("P0002")->part == NoSystem);     // P0003, and that b has a part which is no system
     std::puts("PASS the standard codes: explained by group, never milder in a car's own table, a maker's own stays unknown");
 }
 
@@ -276,13 +276,19 @@ void standard(const std::string& file) {
 void systems(const std::string& file, const std::string& standardFile, const Codes& standin) {
     const auto contract = nlohmann::json::parse(content(file));
     const auto all = contract["systems"].get<std::set<std::string>>();
+    // A part that is no system of the contract's, or a group of them: the entry counts with all that it says of driving on, as of no system.
     const auto takes = [](const std::string& part) {
-        std::vector<std::string> wrong;
-        return Codes::read(R"({"form":1,"car":"c","codes":{"A1":{"title":"t","part":")" + part + R"("}}})", &wrong).size() == 1;
+        std::vector<std::string> wrong, strange;
+        const auto pack = Codes::read(R"({"form":1,"car":"c","codes":{"A1":{"title":"t","weight":"now","drive":"stop","part":)" + part + R"(},"A2":{"title":"u","drive":"stop","part":)" + part + "}}}", &wrong, &strange);
+        const auto one = pack.find("A1");
+        CHECK(pack.size() == 2 && one && one->title == "t" && one->drive == Drive::Stop && one->weight == Weight::Now && pack.find("A2")->drive == Drive::Stop);
+        if (wrong.empty()) return strange.empty() && '"' + one->part + '"' == part;
+        CHECK(one->part == NoSystem && wrong.size() == 1 && wrong[0].find("A1") == std::string::npos && strange == std::vector<std::string>({"A1", "A2"}));   // said once, and no code
+        return false;
     };
-    for (const auto& one : all) CHECK(takes(one));
-    for (const auto& group : contract["groups"]) CHECK(!takes(group.get<std::string>()));     // a group of systems is none
-    for (const char* other : {"brakes", "other", "", "Braking"}) CHECK(!takes(other));
+    for (const auto& one : all) CHECK(takes('"' + one + '"'));
+    for (const auto& group : contract["groups"]) CHECK(!takes('"' + group.get<std::string>() + '"'));
+    for (const char* other : {R"("brakes")", R"("other")", R"("")", R"("Braking")", "5"}) CHECK(!takes(other));
     CHECK(contract["unknown"].get<std::string>() == NoSystem);
 
     std::vector<std::string> wrong;
@@ -290,10 +296,19 @@ void systems(const std::string& file, const std::string& standardFile, const Cod
     const auto of = [](const Codes& codes, const char* code) { return systemOf(Fault{code, Origin::Car, "", Status::Present, codes.find(code)}); };
     std::set<std::string> met;
     const std::pair<const char*, const char*> some[] = {
-        {"C0044", "braking"}, {"U0131", "steering"}, {"C0077", "wheels"}, {"B0001", "restraint"}, {"P0AA6", "traction_battery"}, {"P0302", "engine"}, {"P0217", "engine_cooling"},
+        {"C0044", "braking"}, {"C0079", "steering"}, {"C0077", "wheels"}, {"B0001", "restraint"}, {"P0AA6", "traction_battery"}, {"P0302", "engine"}, {"P0217", "engine_cooling"},
         {"P0524", "lubrication"}, {"P0700", "transmission"}, {"P0171", "fuel_supply"}, {"P0420", "exhaust"}, {"P0562", "charging"},
-        {"B0831", "lamps"}, {"B0100", "driver_assistance"}, {"B0150", "comfort_function"}, {"U0001", "vehicle_network"}, {"P0318", "vehicle_system"}, {"B1000", "vehicle_system"}, {"Z9999", "vehicle_system"}, {"", "vehicle_system"}};
+        {"B0831", "lamps"}, {"P0575", "driver_assistance"}, {"B0150", "comfort_function"}, {"U0001", "vehicle_network"}, {"P0318", "vehicle_system"}, {"B1000", "vehicle_system"}, {"Z9999", "vehicle_system"}, {"", "vehicle_system"}};
     for (const auto& [code, system] : some) {
+        if (of(*table, code) != system) std::fprintf(stderr, "%s is of %s\n", code, of(*table, code).c_str());
+        CHECK(of(*table, code) == system);
+    }
+    // A word of its title makes no code of the body, the chassis or the network one of the engine or the gearbox.
+    const std::pair<const char*, const char*> others[] = {
+        {"B0990", "vehicle_system"}, {"B0125", "vehicle_system"}, {"B0980", "vehicle_system"}, {"B0158", "vehicle_system"}, {"B0283", "comfort_function"}, {"B0292", "comfort_function"},
+        {"B0188", "comfort_function"}, {"B0226", "lamps"}, {"C0012", "braking"}, {"C0237", "braking"}, {"C0070", "vehicle_system"}, {"C05D8", "vehicle_system"}, {"C0820", "vehicle_system"},
+        {"U0101", "vehicle_network"}, {"U0116", "vehicle_network"}, {"U300A", "vehicle_network"}, {"U3511", "traction_battery"}, {"U3550", "fuel_supply"}};
+    for (const auto& [code, system] : others) {
         if (of(*table, code) != system) std::fprintf(stderr, "%s is of %s\n", code, of(*table, code).c_str());
         CHECK(of(*table, code) == system);
     }
@@ -302,6 +317,10 @@ void systems(const std::string& file, const std::string& standardFile, const Cod
     std::set<std::string> groups;
     for (const auto& [code, is] : raw["codes"].items()) {
         const auto group = is[1].get<std::string>(), system = of(*table, code.c_str());
+        const std::set<std::string> may = code[0] == 'B' ? std::set<std::string>{"restraint", "lamps", "comfort_function", "vehicle_system"}
+                                          : code[0] == 'C' ? std::set<std::string>{"braking", "steering", "wheels", "vehicle_system"}
+                                          : code[0] == 'U' ? std::set<std::string>{"vehicle_network", "traction_battery", "fuel_supply"} : all;
+        CHECK(may.count(system) && (code.substr(0, 2) != "U0" || system == "vehicle_network"));
         CHECK(system == raw["groups"][group]["part"].get<std::string>() && all.count(system));
         groups.insert(group), met.insert(system);
     }
@@ -310,7 +329,7 @@ void systems(const std::string& file, const std::string& standardFile, const Cod
     // The car's own signals, and the stand-in's table.
     for (const auto& one : signals()) CHECK(all.count(one.says.part));
     const auto signal = [](const char* code) { return systemOf(Fault{code, Origin::Signal, "", Status::Present, ofSignal(code)}); };
-    CHECK(signal("Body.Lights.Brake.IsDefect") == "lamps" && signal("Chassis.Axle.Row1.Wheel.Left.Brake.PadWear") == "braking" && signal("ADAS.ESC.IsError") == "braking");
+    CHECK(signal("Body.Lights.Brake.IsDefect") == "lamps" && signal("Chassis.Axle.Row1.Wheel.Left.Brake.PadWear") == "braking" && signal("ADAS.ESC.IsError") == "braking" && signal("Body.Windshield.Front.Wiping.WiperWear") == "comfort_function");
     CHECK(signal("ADAS.CruiseControl.IsError") == "driver_assistance" && signal("Powertrain.Transmission.ClutchWear") == "transmission");
     CHECK(signal("Powertrain.CombustionEngine.EngineOil.Level") == "lubrication" && signal("Powertrain.ElectricMotor.EngineCoolant.Level") == "engine_cooling");
     CHECK(signal("IsBrokenDown") == "vehicle_system" && signal("Service.IsServiceDue") == "vehicle_system");
@@ -338,7 +357,7 @@ void systems(const std::string& file, const std::string& standardFile, const Cod
     is.clear();
     for (const auto& f : p.faults) if (f.status == Status::LastHeard) is[f.code] = systemOf(f);
     CHECK(is["P1235"] == "wheels" && is["Body.Lights.Brake.IsDefect"] == "lamps" && is["Z9999"] == "vehicle_system");
-    std::puts("PASS the systems: each fault has one of the contract's, a code that nobody knows is of none that could be named, and no group is taken");
+    std::puts("PASS the systems: each fault has one of the contract's, a code that nobody knows is of none that could be named, and a word that is no system drops no entry");
 }
 
 }  // namespace

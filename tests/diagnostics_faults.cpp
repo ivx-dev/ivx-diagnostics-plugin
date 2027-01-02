@@ -1,14 +1,18 @@
 // The Onboard Debugger with all processes: planted faults of the stand-in service, of the car's signals and of our own unit.
-//   ... as Rig.h has them, then STANDIN CODES.json
+//   ... as Rig.h has them, then STANDIN CODES.json STANDARD.json
 #include "Rig.h"
 
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
-    CHECK(argc > 3);
-    const auto standin = QFileInfo(argv[argc - 2]).canonicalFilePath(), codes = QFileInfo(argv[argc - 1]).canonicalFilePath();
-    Rig rig(argc - 2, argv);
+    CHECK(argc > 4);
+    const auto standin = QFileInfo(argv[argc - 3]).canonicalFilePath(), codes = QFileInfo(argv[argc - 2]).canonicalFilePath(), standard = QFileInfo(argv[argc - 1]).canonicalFilePath();
+    Rig rig(argc - 3, argv);
     auto& d = rig.plugin("diagnostics");
     d.env["IVX_DIAGNOSTICS_CODES"] = codes;
+    // As it is installed (CMakeLists.txt; tests/installed_test.py): the standard codes beside the process, and nothing names them.
+    const auto installed = rig.root + "/libexec/ivx/diagnostics";
+    CHECK(QDir().mkpath(installed) && QFile::copy(d.program, installed + "/diagnostics") && QFile::copy(standard, installed + "/standard.json"));
+    d.program = installed + "/diagnostics";
     const auto says = [&](const char* who, const QByteArray& lines) { return write(rig.root + "/" + who, lines); };
     const auto service = [&](const char* who, int instance) {
         return std::make_unique<Child>(standin, QStringList{QString("--tipc=diagnostic_source=0xd0495203:%1").arg(instance)}, QStringList{"IVX_DIAGNOSTICS_STANDIN=" + rig.root + "/" + who});
@@ -63,6 +67,11 @@ int main(int argc, char** argv) {
     CHECK(call(R"(explain {"code":"nonsense"})")["done"] == false && call(R"(clear {"code":"X0202"})")["done"] == false && call("reset {}")["done"] == false);
     // In the table, which does not say whether to drive on: that is no yes.
     CHECK(says("car", "fault X0404 heater present\n") && rig.core->says("diagnostics", "diagnostics.fault.X0404/heater", "The rear window heater has no current|Not known whether to drive on"));
+    CHECK(says("car", "fault X0202 brakes present\nfault X0303 climate stored\nfault Z9999-07 gearbox pending\n") && becomes("something wrong", 3));
+    // A standard code, which the car's own table does not have.
+    CHECK(says("car", "fault P0302 engine present\n") && becomes("something wrong", 1) && part("P0302") == "engine");
+    CHECK(state()["faults"].toArray()[0].toObject()["explained"] == true && state()["faults"].toArray()[0].toObject()["drive"] == "carefully");
+    CHECK(call(R"(explain {"code":"P0302"})")["words"].toString().size() > 20 && call(R"(explain {"code":"P1302"})")["done"] == false);
     CHECK(says("car", "fault X0202 brakes present\nfault X0303 climate stored\nfault Z9999-07 gearbox pending\n") && becomes("something wrong", 3));
     std::puts("PASS DG-02 a fault is told in plain words with what to do; a code that nobody has explained is said as such; nothing clears one");
 

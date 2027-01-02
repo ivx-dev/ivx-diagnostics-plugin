@@ -44,13 +44,15 @@ inline std::string systemOf(const Fault& fault) { return fault.entry && !fault.e
 
 // A table of codes: a car's own (form 1), or the standard codes, whose texts belong to groups (form 2). Data, not code
 // (codes/README.md has both forms). What is wrong with it is told line by
-// line, and the entries that are right count all the same: one bad word must not silence the others.
+// line, and the entries that are right count all the same: one bad word must not silence the others. An entry whose `part` is no system
+// of the car counts too, as of NoSystem: what it says of driving on is worth more than that word. They are one line of `wrong`, which
+// names no code; `strange` has each of them, for whoever writes the table.
 class Codes {
 public:
     Codes() = default;
     Codes(Codes&&) = default;   // never copied: a code points to its group
     Codes& operator=(Codes&&) = default;
-    static Codes read(const std::string& text, std::vector<std::string>* wrong);
+    static Codes read(const std::string& text, std::vector<std::string>* wrong, std::vector<std::string>* strange = nullptr);
     const std::string& car() const { return car_; }
     size_t size() const { return entries_.size() + grouped_.size(); }
     // This table before the standard one. A code that both have is told in this one's words and is never milder than the standard

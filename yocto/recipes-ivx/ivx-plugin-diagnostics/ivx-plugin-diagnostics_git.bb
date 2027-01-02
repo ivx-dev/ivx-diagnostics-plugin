@@ -20,6 +20,7 @@ inherit qt6-cmake pkgconfig python3native ivx-plugin
 DEPENDS = "qtbase qtbase-native qtdeclarative qtdeclarative-native theia-node artheia-native nanopb-generator-native \
            protobuf-native nanopb-runtime nlohmann-json grpc grpc-native protobuf"
 
+# The standard codes need no word here: they are installed beside the process (in the folder below libexecdir of FILES), which finds them.
 # The emulator's car. One for people says IVX_VEHICLE_KIND=vehicle, names its own table of codes, and has no stand-in.
 IVX_DIAGNOSTICS_ENV ??= "IVX_VEHICLE_BROKER=127.0.0.1:55555;IVX_VEHICLE_BROKER_CA=/etc/kuksa-val/CA.pem;IVX_VEHICLE_BROKER_NAME=localhost;\
 IVX_VEHICLE_BROKER_TOKEN=/etc/ivx/vehicle/ivx-diagnostics.token;IVX_DIAGNOSTICS_CODES=/usr/share/ivx/diagnostics/standin.json"

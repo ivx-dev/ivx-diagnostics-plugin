@@ -35,11 +35,13 @@ target_link_libraries(car_manual_pb PUBLIC ivx_plugin_pb theia::view_node)
 # whether that is a vehicle's, and which car's table of codes there is.
 set(IVX_DIAGNOSTICS_ENV "" CACHE STRING "IVX_VEHICLE_BROKER=host:port and what belongs to it; IVX_DIAGNOSTICS_CODES=file")
 if(NOT IVX_DIAGNOSTICS_ENV)
-    message(WARNING "IVX_DIAGNOSTICS_ENV is empty: the car's own signals are not read, and no code can be explained")
+    message(WARNING "IVX_DIAGNOSTICS_ENV is empty: the car's own signals are not read, and no code but the standard ones can be explained")
 endif()
 ivx_plugin(diagnostics PACKAGE diagnostics NODE Diagnostics QML Diagnostics.View IMPORTS ivx_plugin
            SOURCES core/Codes.cpp core/History.cpp core/Picture.cpp core/Signals.cpp INCLUDES core ${NLOHMANN_JSON_INCLUDE}
            ENV ${IVX_DIAGNOSTICS_ENV})
+# The standard codes, beside the process, which finds them there.
+install(FILES codes/standard.json DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/ivx/diagnostics)
 target_link_libraries(diagnostics PRIVATE vehicle_link diagnostic_source_pb services_sm_pb car_manual_pb)
 
 # For the emulator's image, never for a car's.

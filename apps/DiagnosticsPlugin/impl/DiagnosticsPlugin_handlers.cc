@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string_view>
@@ -135,6 +136,13 @@ std::string content(const std::string& path) {
     return {std::istreambuf_iterator<char>(file), {}};
 }
 
+// What is installed beside this process (CMakeLists.txt); empty: it is not there.
+std::string beside(const char* name) {
+    std::error_code no;
+    const auto file = std::filesystem::read_symlink("/proc/self/exe", no).parent_path() / name;
+    return !no && std::filesystem::is_regular_file(file, no) ? file.string() : "";
+}
+
 }  // namespace
 
 void DiagnosticsPlugin::init(DiagnosticsPluginState& s) {
@@ -150,14 +158,16 @@ void DiagnosticsPlugin::init(DiagnosticsPluginState& s) {
     pg_watch<DiagnosticsState>([this] { rt::post_info(*this, "listeners"); });
     const auto set = [](const char* name) { const char* value = std::getenv(name); return std::string(value ? value : ""); };
 
-    if (const auto file = set("IVX_DIAGNOSTICS_STANDARD"); !file.empty()) {  // the standard codes, under the car's own table
+    auto file = set("IVX_DIAGNOSTICS_STANDARD");
+    if (file.empty()) file = beside("standard.json");
+    if (!file.empty()) {  // the standard codes, under the car's own table
         std::vector<std::string> wrong;
         auto standard = std::make_shared<diag::Codes>(diag::Codes::read(content(file), &wrong));
         for (const auto& one : wrong) log().warn(("the standard codes: " + one).c_str());
         log().info((std::to_string(standard->size()) + " standard codes").c_str());
         s.standard = std::move(standard);
     } else {
-        log().warn("no table of the standard codes is named (IVX_DIAGNOSTICS_STANDARD)");
+        log().warn("no table of the standard codes: no standard.json beside this process, and none is named (IVX_DIAGNOSTICS_STANDARD)");
     }
     if (const auto file = set("IVX_DIAGNOSTICS_CODES"); !file.empty()) {
         std::vector<std::string> wrong;

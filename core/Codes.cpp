@@ -30,7 +30,7 @@ constexpr const char* Parts[] = {  // codes/systems.json, which has them from Ni
 constexpr const char* Weights[] = {"note", "parked", "now"};
 constexpr const char* Drives[] = {"on", "carefully", "stop"};
 
-std::string entry(const json& is, Entry* to, bool group = false) {  // what is wrong, or nothing
+std::string entry(const json& is, Entry* to, bool* strange, bool group = false) {  // what is wrong, or nothing; strange: its part is no system of the car
     if (!is.is_object()) return "is not an object";
     for (const auto& [key, value] : is.items()) {
         const auto field = std::find_if(std::begin(Fields), std::end(Fields), [&](const auto& f) { return key == f.name; });
@@ -39,8 +39,8 @@ std::string entry(const json& is, Entry* to, bool group = false) {  // what is w
             to->*(field->to) = value.get<std::string>();
             if ((to->*(field->to)).size() > field->most) return key + " is longer than " + std::to_string(field->most) + " bytes";
         } else if (key == "part") {
-            if (!value.is_string() || std::find(std::begin(Parts), std::end(Parts), value.get<std::string>()) == std::end(Parts)) return "part is no system of the car (codes/systems.json)";
-            to->part = value.get<std::string>();
+            to->part = value.is_string() ? value.get<std::string>() : "";
+            if (std::find(std::begin(Parts), std::end(Parts), to->part) == std::end(Parts)) *strange = true, to->part = NoSystem;
         } else if (group && (key == "weight" || key == "drive") && value == "unknown") {
         } else if (key == "weight") {
             if (!word(value, Weights, &to->weight)) return "weight is note, parked or now";
@@ -57,8 +57,10 @@ std::string entry(const json& is, Entry* to, bool group = false) {  // what is w
 
 }  // namespace
 
-Codes Codes::read(const std::string& text, std::vector<std::string>* wrong) {
+Codes Codes::read(const std::string& text, std::vector<std::string>* wrong, std::vector<std::string>* strange) {
     Codes out;
+    size_t strangers = 0;
+    const auto count = [&](const std::string& name) { ++strangers; if (strange) strange->push_back(name); };
     const auto all = json::parse(text, nullptr, false);
     if (all.is_discarded() || !all.is_object()) return wrong->push_back("not a JSON object"), std::move(out);
     const auto form = all.find("form"), codes = all.find("codes"), car = all.find("car");
@@ -79,8 +81,12 @@ Codes Codes::read(const std::string& text, std::vector<std::string>* wrong) {
         if (const auto groups = all.find("groups"); groups != all.end() && groups->is_object())
             for (const auto& [name, is] : groups->items()) {
                 Entry one;
-                if (const auto bad = entry(is, &one, true); bad.empty()) out.groups_[name] = std::move(one);
-                else wrong->push_back("group " + name + " " + bad);
+                bool odd = false;
+                if (const auto bad = entry(is, &one, &odd, true); !bad.empty()) wrong->push_back("group " + name + " " + bad);
+                else {
+                    out.groups_[name] = std::move(one);
+                    if (odd) count("group " + name);
+                }
             }
         if (const auto failures = all.find("failures"); failures != all.end() && failures->is_object())
             for (const auto& [byte, words] : failures->items()) {
@@ -98,10 +104,15 @@ Codes Codes::read(const std::string& text, std::vector<std::string>* wrong) {
             continue;
         }
         Entry one;
-        auto bad = code.empty() || code.size() > 15 ? "is no code: 1 to 15 letters" : entry(is, &one);
-        if (bad.empty()) out.entries_[code] = std::move(one);
-        else wrong->push_back(code + " " + bad);
+        bool odd = false;
+        auto bad = code.empty() || code.size() > 15 ? "is no code: 1 to 15 letters" : entry(is, &one, &odd);
+        if (!bad.empty()) wrong->push_back(code + " " + bad);
+        else {
+            out.entries_[code] = std::move(one);
+            if (odd) count(code);
+        }
     }
+    if (strangers) wrong->push_back("the part of " + std::to_string(strangers) + " entries is no system of the car (codes/systems.json): they are taken as " + NoSystem);
     return out;
 }
 
