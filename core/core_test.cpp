@@ -281,9 +281,9 @@ void systems(const std::string& file, const std::string& standardFile, const Cod
         return Codes::read(R"({"form":1,"car":"c","codes":{"A1":{"title":"t","part":")" + part + R"("}}})", &wrong).size() == 1;
     };
     for (const auto& one : all) CHECK(takes(one));
-    for (const auto& group : contract["groups"]) CHECK(!takes(group));     // a group of systems is none
+    for (const auto& group : contract["groups"]) CHECK(!takes(group.get<std::string>()));     // a group of systems is none
     for (const char* other : {"brakes", "other", "", "Braking"}) CHECK(!takes(other));
-    CHECK(contract["unknown"] == NoSystem);
+    CHECK(contract["unknown"].get<std::string>() == NoSystem);
 
     std::vector<std::string> wrong;
     auto table = std::make_shared<Codes>(Codes::read(content(standardFile), &wrong));
@@ -302,7 +302,7 @@ void systems(const std::string& file, const std::string& standardFile, const Cod
     std::set<std::string> groups;
     for (const auto& [code, is] : raw["codes"].items()) {
         const auto group = is[1].get<std::string>(), system = of(*table, code.c_str());
-        CHECK(system == raw["groups"][group]["part"] && all.count(system));
+        CHECK(system == raw["groups"][group]["part"].get<std::string>() && all.count(system));
         groups.insert(group), met.insert(system);
     }
     CHECK(groups.size() == raw["groups"].size() && met == all);
